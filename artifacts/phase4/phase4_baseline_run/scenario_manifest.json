@@ -1,0 +1,110 @@
+{
+  "scenarios": [
+    {
+      "category": "input_quality",
+      "expected_behavior": "0 events, 0 failures, accounting_ok=True",
+      "name": "Empty log input",
+      "scenario_id": "rob_01_empty",
+      "status": "passed"
+    },
+    {
+      "category": "input_quality",
+      "expected_behavior": "0 events, 3 blank_lines, accounting_ok=True",
+      "name": "Whitespace-only input",
+      "scenario_id": "rob_02_whitespace",
+      "status": "passed"
+    },
+    {
+      "category": "input_quality",
+      "expected_behavior": "1 event, 0 failures, accounting_ok=True",
+      "name": "Single-line log input",
+      "scenario_id": "rob_03_single_line",
+      "status": "passed"
+    },
+    {
+      "category": "input_quality",
+      "expected_behavior": "1 event parsed without truncation error, accounting_ok=True",
+      "name": "Very long log message",
+      "scenario_id": "rob_04_long_line",
+      "status": "passed"
+    },
+    {
+      "category": "input_quality",
+      "expected_behavior": "2 valid events preserved, 1 parse failure recorded, accounting_ok=True",
+      "name": "Malformed JSONL mixed with valid lines",
+      "scenario_id": "rob_05_malformed_json",
+      "status": "passed"
+    },
+    {
+      "category": "input_quality",
+      "expected_behavior": "Accounted cleanly in events + failures without crashing",
+      "name": "Partially valid JSONL records",
+      "scenario_id": "rob_06_partial_json",
+      "status": "passed"
+    },
+    {
+      "category": "input_quality",
+      "expected_behavior": "Invalid timestamp recorded as failure; valid lines preserved",
+      "name": "Missing, invalid, and unusual timestamps",
+      "scenario_id": "rob_07_timestamps",
+      "status": "passed"
+    },
+    {
+      "category": "input_quality",
+      "expected_behavior": "Events parsed with null/preserved fields, accounting_ok=True",
+      "name": "Missing service/component and unknown severity",
+      "scenario_id": "rob_08_missing_fields",
+      "status": "passed"
+    },
+    {
+      "category": "input_quality",
+      "expected_behavior": "2 events parsed cleanly, accounting_ok=True",
+      "name": "Unicode, emoji, and escaped characters",
+      "scenario_id": "rob_09_unicode",
+      "status": "passed"
+    },
+    {
+      "category": "input_quality",
+      "expected_behavior": "2 events, 3 continuation_lines, accounting_ok=True",
+      "name": "Multiline Java/Python stack trace",
+      "scenario_id": "rob_10_multiline_stacktrace",
+      "status": "passed"
+    },
+    {
+      "category": "duplicate_and_ordering",
+      "expected_behavior": "All 4 events preserved with deterministic unique event IDs",
+      "name": "Duplicates, equal timestamps, and out-of-order events",
+      "scenario_id": "rob_11_duplicates_ordering",
+      "status": "passed"
+    },
+    {
+      "category": "failure_handling",
+      "expected_behavior": "EmbeddingError caught; event marked UNASSIGNED_CLUSTER_ID and skipped recorded",
+      "name": "Embedding failure graceful degradation",
+      "scenario_id": "rob_12_embedding_failure",
+      "status": "passed"
+    },
+    {
+      "category": "failure_handling",
+      "expected_behavior": "Raises ValidationError explicitly",
+      "name": "Invalid clustering configuration rejection",
+      "scenario_id": "rob_13_invalid_cluster_cfg",
+      "status": "passed"
+    },
+    {
+      "category": "failure_handling",
+      "expected_behavior": "n_failed=1, top_1_accuracy=0.5 (failed case not dropped)",
+      "name": "Failed RCA prediction denominator accounting",
+      "scenario_id": "rob_14_rca_failure_denom",
+      "status": "passed"
+    },
+    {
+      "category": "failure_handling",
+      "expected_behavior": "FileExistsError on collision; verify_experiment_dir returns ok=False on tamper",
+      "name": "Directory collision and artifact tamper detection",
+      "scenario_id": "rob_15_collision_tamper",
+      "status": "passed"
+    }
+  ],
+  "schema_version": "1.0.0"
+}

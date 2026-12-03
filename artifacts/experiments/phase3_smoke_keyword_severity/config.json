@@ -1,0 +1,14 @@
+{
+  "dataset_path": "data\\synthetic_rca_fixture.json",
+  "experiment_name": "baseline_keyword_severity",
+  "extra_params": {},
+  "ks": [
+    1,
+    3
+  ],
+  "labels_path": null,
+  "run_kind": "baseline",
+  "seed": 0,
+  "split": null,
+  "target_name": "keyword_severity"
+}
