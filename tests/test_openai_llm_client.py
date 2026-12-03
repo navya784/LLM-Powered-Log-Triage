@@ -42,6 +42,8 @@ def test_openai_adapter_normalizes_content_and_usage():
     assert completion.usage.prompt_tokens == 10
     assert completion.usage.completion_tokens == 4
     assert fake.chat.completions.kwargs["model"] == "configured-model"
+    assert fake.chat.completions.kwargs["max_completion_tokens"] == 1200
+    assert "max_tokens" not in fake.chat.completions.kwargs
 
 
 def test_openai_adapter_requires_key_when_no_client_is_injected(monkeypatch):
