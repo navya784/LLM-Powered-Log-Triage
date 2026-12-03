@@ -1,0 +1,247 @@
+{
+  "created_at_utc": "2026-12-03T17:21:53.678249+00:00",
+  "is_synthetic": true,
+  "llm_telemetry_status": "blocked_pending_member3_llm_pipeline",
+  "repeated_benchmark_synthetic_10_lines": {
+    "cluster_ms_stats": {
+      "cold_start_ms": 376.103,
+      "max_ms": 376.103,
+      "mean_ms": 80.6497,
+      "median_ms": 6.912,
+      "min_ms": 6.3471,
+      "n_samples": 5,
+      "p95_ms": 376.103,
+      "p95_note": "Nearest-rank p95 on small sample (n < 20) equals max; interpret with caution.",
+      "std_ms": 165.1637066196445,
+      "warm_summary_ms": {
+        "max_ms": 7.1946,
+        "mean_ms": 6.786375,
+        "median_ms": 6.8019,
+        "min_ms": 6.3471,
+        "n_samples": 4,
+        "p95_ms": 7.1946
+      },
+      "warm_up_runs": 1
+    },
+    "cold_run_memory": {
+      "after_kb": 3382.781,
+      "before_kb": 0.0,
+      "delta_kb": 3382.781,
+      "method": "python_tracemalloc",
+      "peak_kb": 3413.478,
+      "scope_note": "Python heap allocations only, not total OS process RSS."
+    },
+    "ingest_ms_stats": {
+      "cold_start_ms": 3.7113,
+      "max_ms": 3.7113,
+      "mean_ms": 1.761,
+      "median_ms": 1.4558,
+      "min_ms": 1.0453,
+      "n_samples": 5,
+      "p95_ms": 3.7113,
+      "p95_note": "Nearest-rank p95 on small sample (n < 20) equals max; interpret with caution.",
+      "std_ms": 1.111662968259715,
+      "warm_summary_ms": {
+        "max_ms": 1.5224,
+        "mean_ms": 1.273425,
+        "median_ms": 1.263,
+        "min_ms": 1.0453,
+        "n_samples": 4,
+        "p95_ms": 1.5224
+      },
+      "warm_up_runs": 1
+    },
+    "input_bytes": 657,
+    "n_events": 10,
+    "repeats": 5,
+    "total_ms_stats": {
+      "cold_start_ms": 379.8239,
+      "max_ms": 379.8239,
+      "mean_ms": 82.41416,
+      "median_ms": 8.2669,
+      "min_ms": 7.7385,
+      "n_samples": 5,
+      "p95_ms": 379.8239,
+      "p95_note": "Nearest-rank p95 on small sample (n < 20) equals max; interpret with caution.",
+      "std_ms": 166.25730773345873,
+      "warm_summary_ms": {
+        "max_ms": 8.3699,
+        "mean_ms": 8.061725,
+        "median_ms": 8.06925,
+        "min_ms": 7.7385,
+        "n_samples": 4,
+        "p95_ms": 8.3699
+      },
+      "warm_up_runs": 1
+    }
+  },
+  "scale_benchmark": [
+    {
+      "input_bytes": 846,
+      "memory_python_heap": {
+        "after_kb": 41.881,
+        "before_kb": 0.0,
+        "delta_kb": 41.881,
+        "method": "python_tracemalloc",
+        "peak_kb": 139.372,
+        "scope_note": "Python heap allocations only, not total OS process RSS."
+      },
+      "n_clusters": 9,
+      "n_events": 10,
+      "n_parse_failures": 0,
+      "requested_events": 10,
+      "status": "completed",
+      "throughput": {
+        "bytes_per_second": 43021.251,
+        "events_per_second": 508.525,
+        "parsing_events_per_second": 1797.591
+      },
+      "timing_ms": {
+        "cluster_ms": 14.0857,
+        "ingest_ms": 5.563,
+        "total_ms": 19.6647
+      }
+    },
+    {
+      "input_bytes": 8550,
+      "memory_python_heap": {
+        "after_kb": 219.655,
+        "before_kb": 0.0,
+        "delta_kb": 219.655,
+        "method": "python_tracemalloc",
+        "peak_kb": 249.24,
+        "scope_note": "Python heap allocations only, not total OS process RSS."
+      },
+      "n_clusters": 9,
+      "n_events": 100,
+      "n_parse_failures": 0,
+      "requested_events": 100,
+      "status": "completed",
+      "throughput": {
+        "bytes_per_second": 150893.182,
+        "events_per_second": 1764.833,
+        "parsing_events_per_second": 2620.483
+      },
+      "timing_ms": {
+        "cluster_ms": 18.4988,
+        "ingest_ms": 38.1609,
+        "total_ms": 56.6626
+      }
+    },
+    {
+      "input_bytes": 86490,
+      "memory_python_heap": {
+        "after_kb": 2010.646,
+        "before_kb": 0.0,
+        "delta_kb": 2010.646,
+        "method": "python_tracemalloc",
+        "peak_kb": 2360.552,
+        "scope_note": "Python heap allocations only, not total OS process RSS."
+      },
+      "n_clusters": 9,
+      "n_events": 1000,
+      "n_parse_failures": 0,
+      "requested_events": 1000,
+      "status": "completed",
+      "throughput": {
+        "bytes_per_second": 390246.94,
+        "events_per_second": 4512.047,
+        "parsing_events_per_second": 5005.982
+      },
+      "timing_ms": {
+        "cluster_ms": 21.8627,
+        "ingest_ms": 199.761,
+        "total_ms": 221.6289
+      }
+    },
+    {
+      "input_bytes": 436890,
+      "memory_python_heap": {
+        "after_kb": 9919.337,
+        "before_kb": 0.0,
+        "delta_kb": 9919.337,
+        "method": "python_tracemalloc",
+        "peak_kb": 11739.058,
+        "scope_note": "Python heap allocations only, not total OS process RSS."
+      },
+      "n_clusters": 9,
+      "n_events": 5000,
+      "n_parse_failures": 0,
+      "requested_events": 5000,
+      "status": "completed",
+      "throughput": {
+        "bytes_per_second": 462966.152,
+        "events_per_second": 5298.429,
+        "parsing_events_per_second": 5510.262
+      },
+      "timing_ms": {
+        "cluster_ms": 36.2722,
+        "ingest_ms": 907.3978,
+        "total_ms": 943.6759
+      }
+    }
+  ],
+  "schema_version": "1.0.0",
+  "seed_and_config_sensitivity": {
+    "config_sensitivity": [
+      {
+        "ari": 0.877805,
+        "n_clusters": 9,
+        "nmi": 0.968963,
+        "variant": "agglomerative_template"
+      },
+      {
+        "ari": 1.0,
+        "n_clusters": 10,
+        "nmi": 1.0,
+        "variant": "agglomerative_message"
+      },
+      {
+        "ari": 0.877805,
+        "n_clusters": 9,
+        "nmi": 0.968963,
+        "variant": "dbscan_template"
+      },
+      {
+        "ari": 1.0,
+        "n_clusters": 10,
+        "nmi": 1.0,
+        "variant": "kmeans_k10_template"
+      }
+    ],
+    "is_synthetic": true,
+    "n_events": 50,
+    "seed_sensitivity": [
+      {
+        "ari": 0.877805,
+        "n_clusters": 9,
+        "seed": 0,
+        "shuffled_baseline_ari": -0.001995
+      },
+      {
+        "ari": 0.877805,
+        "n_clusters": 9,
+        "seed": 1,
+        "shuffled_baseline_ari": -0.001995
+      },
+      {
+        "ari": 0.877805,
+        "n_clusters": 9,
+        "seed": 2,
+        "shuffled_baseline_ari": 0.007781
+      },
+      {
+        "ari": 0.877805,
+        "n_clusters": 9,
+        "seed": 3,
+        "shuffled_baseline_ari": 0.037107
+      },
+      {
+        "ari": 0.877805,
+        "n_clusters": 9,
+        "seed": 4,
+        "shuffled_baseline_ari": -0.001995
+      }
+    ]
+  }
+}

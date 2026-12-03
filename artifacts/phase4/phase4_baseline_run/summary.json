@@ -1,0 +1,37 @@
+{
+  "is_synthetic": true,
+  "llm_telemetry_status": "blocked_pending_member3_llm_pipeline",
+  "robustness": {
+    "n_error": 0,
+    "n_failed": 0,
+    "n_passed": 15,
+    "n_scenarios": 15
+  },
+  "scale_summary": [
+    {
+      "events_per_second": 508.525,
+      "n_events": 10,
+      "peak_python_heap_kb": 139.372,
+      "total_ms": 19.6647
+    },
+    {
+      "events_per_second": 1764.833,
+      "n_events": 100,
+      "peak_python_heap_kb": 249.24,
+      "total_ms": 56.6626
+    },
+    {
+      "events_per_second": 4512.047,
+      "n_events": 1000,
+      "peak_python_heap_kb": 2360.552,
+      "total_ms": 221.6289
+    },
+    {
+      "events_per_second": 5298.429,
+      "n_events": 5000,
+      "peak_python_heap_kb": 11739.058,
+      "total_ms": 943.6759
+    }
+  ],
+  "status": "completed"
+}

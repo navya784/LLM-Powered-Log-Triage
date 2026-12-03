@@ -915,40 +915,31 @@ This project follows an experimental research methodology.
 
 ## Current Status
 
-> **Status: Research Prototype — In Development**
+> **Status: Partial Research Release — Core Ingestion, Graphs, Evidence Builder, and Member 4 Evaluation/Dashboard Operational; LLM RCA Pipeline Pending**
 
 ### Currently Implemented
 
-- Basic Python project structure
-- Log normalization
-- Structured parsing for the initial log format
-- Timestamp validation
-- Pytest configuration
-- Basic CI workflow
-- Pull-request template
+- Log ingestion, multi-format parsing, template extraction, TF-IDF/SVD embeddings, and semantic clustering (`src/log_intelligence.py`, `src/preprocessing/`)
+- Temporal event graph, service dependency graph, and propagation features (`src/graphs/`)
+- Canonical `EventStore`, `EvidenceBuilder`, graph adapter, and validated evidence schemas (`src/evidence/`)
+- Member 4 Evaluation & System (`evaluation/`, `experiments/`, `app/dashboard.py`):
+  - Versioned RCA schemas, dataset loader, and offline `TriageAdapter` (`evaluation/schemas.py`, `evaluation/dataset_loader.py`, `evaluation/pipeline_adapter.py`)
+  - Clustering, RCA, classification, evidence-integrity, and efficiency metrics (`evaluation/metrics.py`)
+  - Deterministic RCA baselines and blocked LLM baseline specs (`evaluation/baselines.py`)
+  - Reproducible experiment & ablation runner with SHA-256 verification (`experiments/run_experiments.py`, `experiments/rca_experiment_runner.py`, `experiments/verify_run_artifacts.py`)
+  - Robustness & performance evaluation suite (`evaluation/robustness.py`, `evaluation/performance.py`)
+  - Artifact-driven Streamlit + Plotly evaluation dashboard (`streamlit run app/dashboard.py`)
 
-### Under Development
+### Remaining / Pending Integration
 
-- [ ] Multi-format ingestion
-- [ ] Event extraction
-- [ ] Embedding pipeline
-- [ ] Semantic clustering
-- [ ] Temporal event graph
-- [ ] Service dependency graph
-- [ ] Evidence builder
-- [ ] LLM integration
-- [ ] Structured LLM output
-- [ ] Evidence verification
-- [ ] RCA scoring
-- [ ] Timeline generation
-- [ ] Dashboard
-- [ ] Evaluation datasets
-- [ ] Benchmark baselines
-- [ ] Ablation experiments
-- [ ] Robustness experiments
-- [ ] Research metrics
+- [ ] LLM integration, prompts, and structured output (`src/llm/`)
+- [ ] Evidence verification (`src/evidence/verifier.py`)
+- [ ] Quantitative RCA ranking (`src/ranking/rca_ranker.py`)
+- [ ] Timeline generation (`src/timeline/timeline_generator.py`)
+- [ ] Unified end-to-end incident pipeline (`src/pipeline/incident_pipeline.py`) and main app (`app/app.py`)
+- [ ] Real public benchmark acquisition & execution (LogHub Linux / RCAEval RE2)
 
-> The repository should not claim research components as implemented until they are actually implemented and experimentally evaluated.
+> The repository does not claim LLM RCA performance until the pending LLM/verifier/ranker modules and real labelled benchmark runs are completed.
 
 ## Research Positioning
 

@@ -1,0 +1,70 @@
+{
+  "schema_version": "1.0.0",
+  "dataset_name": "synthetic-rca-phase1-fixture",
+  "dataset_version": "1.0.0",
+  "source": "repository-local synthetic fixture (Phase 1 evaluation contract test)",
+  "license": "Project-generated synthetic test data; not a real benchmark",
+  "is_synthetic": true,
+  "warning": "SYNTHETIC DEMO DATA ONLY. Do not report metrics from this fixture as real-world RCA performance.",
+  "cases": [
+    {
+      "case_id": "syn_inc_001",
+      "split": "smoke",
+      "description": "Database connection pool exhaustion cascading to checkout and payment timeouts.",
+      "fault_type": "pool_exhaustion",
+      "root_cause_service": "database",
+      "root_cause_event_id": null,
+      "candidate_services": ["database", "checkout", "payment", "api"],
+      "log_lines": [
+        "2026-10-11 10:00:00 [ERROR] database: Connection pool exhausted",
+        "2026-10-11 10:00:01 [WARN] database: Retry attempt 1 failed",
+        "2026-10-11 10:00:02 [ERROR] checkout: Request to database timed out",
+        "2026-10-11 10:00:03 [ERROR] payment: Payment authorization request timed out",
+        "2026-10-11 10:00:04 [WARN] api: Elevated checkout latency detected"
+      ]
+    },
+    {
+      "case_id": "syn_inc_002",
+      "split": "smoke",
+      "description": "Auth service token signing key mismatch causing gateway 401 errors.",
+      "fault_type": "auth_failure",
+      "root_cause_service": "auth",
+      "root_cause_event_id": null,
+      "candidate_services": ["auth", "gateway", "orders"],
+      "log_lines": [
+        "2026-10-11 11:00:00 [ERROR] auth: JWT signing key verification failed",
+        "2026-10-11 11:00:01 [ERROR] gateway: Upstream auth rejected bearer token (401)",
+        "2026-10-11 11:00:02 [WARN] orders: Request rejected by gateway unauthorized"
+      ]
+    },
+    {
+      "case_id": "syn_inc_003",
+      "split": "smoke",
+      "description": "Cache eviction storm leading to inventory DB overload.",
+      "fault_type": "timeout_cascade",
+      "root_cause_service": "cache",
+      "root_cause_event_id": null,
+      "candidate_services": ["cache", "inventory", "api"],
+      "log_lines": [
+        "2026-10-11 12:00:00 [WARN] cache: Redis cluster memory usage at 99%",
+        "2026-10-11 12:00:01 [ERROR] cache: Connection reset by peer during key eviction",
+        "2026-10-11 12:00:02 [ERROR] inventory: Fallback DB query timed out after 5000ms",
+        "2026-10-11 12:00:03 [ERROR] api: Product availability endpoint returned 503"
+      ]
+    },
+    {
+      "case_id": "syn_inc_004",
+      "split": "smoke",
+      "description": "Bad shipping config deployment causing shipping service startup crash.",
+      "fault_type": "config_error",
+      "root_cause_service": "shipping",
+      "root_cause_event_id": null,
+      "candidate_services": ["shipping", "checkout", "notification"],
+      "log_lines": [
+        "2026-10-11 13:00:00 [ERROR] shipping: Invalid YAML key 'carrier_timeout_ms' in config",
+        "2026-10-11 13:00:01 [ERROR] checkout: Failed to reach shipping rate calculator",
+        "2026-10-11 13:00:02 [INFO] notification: Order confirmation queued"
+      ]
+    }
+  ]
+}
