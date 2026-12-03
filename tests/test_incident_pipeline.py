@@ -121,3 +121,31 @@ def test_plan_rejects_duplicate_and_self_dependency_edges() -> None:
         IncidentPlan.model_validate(
             {"incident_id": "x", "candidate_event_ids": ["evt_1"], "dependency_edges": [["api", "db"], ["api", "db"]]}
         )
+
+
+
+def test_pipeline_rejects_output_directory_that_contains_input_log(tmp_path: Path) -> None:
+    input_path = _fixture_log(tmp_path)
+    plan = build_demo_plan(input_path)
+
+    with pytest.raises(ValueError, match="parent directory containing the input log"):
+        run_incident_pipeline(input_path, plan, tmp_path, llm_mode="mock")
+
+    assert not (tmp_path / "ingestion").exists()
+
+
+def test_pipeline_rejects_nonempty_output_directory_to_prevent_stale_artifacts(
+    tmp_path: Path,
+) -> None:
+    input_path = _fixture_log(tmp_path)
+    plan = build_demo_plan(input_path)
+    output = tmp_path / "occupied-run"
+    output.mkdir()
+    marker = output / "keep-me.txt"
+    marker.write_text("unrelated user data", encoding="utf-8")
+
+    with pytest.raises(FileExistsError, match="must be empty"):
+        run_incident_pipeline(input_path, plan, output, llm_mode="mock")
+
+    assert marker.read_text(encoding="utf-8") == "unrelated user data"
+    assert not (output / "ingestion").exists()

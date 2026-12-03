@@ -334,8 +334,22 @@ def run_incident_pipeline(
     output = Path(out_dir).resolve()
     if not source_path.is_file():
         raise FileNotFoundError(f"input log file does not exist: {source_path}")
-    if source_path == output or source_path in output.parents:
-        raise ValueError("output directory must not contain or overwrite the input log file")
+    # Reject an output directory that is the input itself or any ancestor of the
+    # input file. Otherwise the recursive artifact manifest could accidentally
+    # include the raw source log in the run's output artifacts.
+    if output == source_path or output in source_path.parents:
+        raise ValueError(
+            "output directory must not be the input file or a parent directory "
+            "containing the input log"
+        )
+    if output.exists() and not output.is_dir():
+        raise NotADirectoryError(f"output path exists and is not a directory: {output}")
+    if output.is_dir() and any(output.iterdir()):
+        raise FileExistsError(
+            f"output directory must be empty to prevent stale artifacts from entering "
+            f"the run manifest: {output}. Choose a new output directory."
+        )
+
     selected_plan = plan if isinstance(plan, IncidentPlan) else IncidentPlan.model_validate(plan)
     source_name = selected_plan.source_name or source_path.name
     output.mkdir(parents=True, exist_ok=True)
