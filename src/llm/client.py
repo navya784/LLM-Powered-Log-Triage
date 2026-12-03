@@ -113,7 +113,7 @@ class OpenAIChatClient:
             model=self.model,
             messages=[dict(message) for message in messages],
             temperature=temperature,
-            max_tokens=self.max_output_tokens,
+            max_completion_tokens=self.max_output_tokens,
             response_format=dict(response_format),
         )
         choices = getattr(response, "choices", None)

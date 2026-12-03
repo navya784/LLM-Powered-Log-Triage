@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "experiment_id": "replace-with-unique-pilot-id",
+  "dataset_name": "replace-with-dataset-name",
+  "dataset_version": "replace-with-dataset-version",
+  "dataset_split": "test",
+  "cases": [
+    {
+      "case_id": "incident-001",
+      "log_path": "../data/replace-with-real-incident.log",
+      "plan_path": "../plans/incident-001.json",
+      "ground_truth_candidate_event_ids": [
+        "replace-with-annotated-root-cause-event-id"
+      ],
+      "ground_truth_source": "replace-with-incident-report, expert annotation protocol, or benchmark label source"
+    }
+  ],
+  "dataset_source": "replace-with-dataset-source-or-publication",
+  "dataset_license": "replace-with-dataset-license-or-access-terms"
+}
