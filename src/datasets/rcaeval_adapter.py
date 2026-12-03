@@ -20,7 +20,6 @@ from __future__ import annotations
 import hashlib
 import json
 import math
-import re
 from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
@@ -29,6 +28,8 @@ from typing import Any, Mapping
 
 import pandas as pd
 
+from src.datasets.privacy import redact_log_message
+
 from src.log_intelligence import (
     extract_template,
     make_event_id,
@@ -36,9 +37,6 @@ from src.log_intelligence import (
 )
 
 
-_UUID_RE = re.compile(
-    r"(?i)\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b"
-)
 
 
 @dataclass(frozen=True)
@@ -97,7 +95,10 @@ def _epoch_millis_to_iso(value: Any, field: str, row_index: int) -> tuple[float,
         moment = datetime.fromtimestamp(seconds, tz=timezone.utc)
     except (OverflowError, OSError, ValueError) as exc:
         raise ValueError(f"row {row_index}: {field} is outside supported datetime range") from exc
-    return seconds, moment.isoformat()
+    # Preserve the source value in its declared unit. Callers store this as
+    # start_time_epoch_millis; returning seconds here caused downstream code
+    # to divide by 1000 a second time.
+    return millis, moment.isoformat()
 
 
 def _clean_text(value: Any, field: str, row_index: int, *, allow_blank: bool = False) -> str | None:
@@ -233,7 +234,7 @@ def prepare_rcaeval_frames(
     event_catalog_lines: list[str] = []
     service_pre_counts: Counter[str] = Counter()
     service_post_counts: Counter[str] = Counter()
-    uuid_redactions = 0
+    privacy_redaction_counts: Counter[str] = Counter()
     log_conversion_failures: list[dict[str, Any]] = []
 
     for line_number, (_, row) in enumerate(selected_logs.iterrows(), start=1):
@@ -248,8 +249,8 @@ def prepare_rcaeval_frames(
             )
             if message is None:
                 raise ValueError(f"row {original_index}: message is missing")
-            redacted_message, redactions = _UUID_RE.subn("<UUID>", message)
-            uuid_redactions += redactions
+            redacted_message, redactions = redact_log_message(message)
+            privacy_redaction_counts.update(redactions)
             if service is None:
                 service = "unknown_service"
             record = {
@@ -454,7 +455,7 @@ def prepare_rcaeval_frames(
         failures_path,
     ]
     manifest = {
-        "adapter_version": "rcaeval-adapter-v1",
+        "adapter_version": "rcaeval-adapter-v3",
         "incident_id": incident_id,
         "dataset": "RCAEval",
         "suite": "RE2-OB",
@@ -485,7 +486,8 @@ def prepare_rcaeval_frames(
             "invalid_trace_timestamps": invalid_trace_timestamp_count,
             "dropped_traces_outside_window_or_invalid_timestamp": dropped_traces,
             "trace_conversion_failures": len(trace_conversion_failures),
-            "uuid_like_values_redacted_from_log_messages": uuid_redactions,
+            "sensitive_values_redacted_from_log_messages": dict(sorted(privacy_redaction_counts.items())),
+            "privacy_policy": "field-aware redaction for payment-card, CVV/CVC, expiry, email, credential and UUID values before template extraction and event-ID generation",
             "unique_service_dependencies": len(dependencies),
             "unresolved_parent_spans": unresolved_parent_count,
         },

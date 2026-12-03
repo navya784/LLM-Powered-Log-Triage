@@ -1,0 +1,1 @@
+Extract this package into the repository root. It contains the project-relative src/, tests/, and docs/ paths, plus APPLY_PART1.md and PART1.patch. Inspect the diff before committing.

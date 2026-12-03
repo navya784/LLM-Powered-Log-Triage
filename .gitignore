@@ -27,3 +27,12 @@ Thumbs.db
 
 # Logs
 *.log
+# Local datasets and generated RCAEval research artifacts
+/data/ground_truth/
+/data/rcaeval_pilot/
+/data/rcaeval_index/
+/data/rcaeval_prepared/
+/data/rcaeval_pipeline_review/
+/data/rcaeval_analysis/
+/data/rcaeval_candidate_review/
+/outputs/

@@ -117,6 +117,15 @@ def test_adapter_writes_normalized_logs_and_stable_event_catalog(tmp_path: Path)
     assert "8a217b1d" not in catalog_records[0]["message"]
     assert all(item["event_id"].startswith("evt_") for item in catalog_records)
 
+    # Trace epoch value must remain in milliseconds because the field name
+    # explicitly declares that unit. The ISO timestamp is derived separately.
+    trace_records = [
+        json.loads(line)
+        for line in (out / "normalized_traces.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    assert trace_records[0]["start_time_epoch_millis"] == 1708475350000
+    assert trace_records[0]["start_time_iso"] == "2024-02-21T00:29:10+00:00"
+
 
 def test_pipeline_reingestion_reproduces_event_ids_exactly(tmp_path: Path) -> None:
     out, result = _prepare(tmp_path)
