@@ -11,3 +11,13 @@ __all__ = [
     "prepare_rcaeval_case",
     "prepare_rcaeval_frames",
 ]
+
+from .rcaeval_pipeline import (
+    RCAEvalPreflightError,
+    prepare_rcaeval_pipeline_review,
+)
+
+__all__ += [
+    "RCAEvalPreflightError",
+    "prepare_rcaeval_pipeline_review",
+]
