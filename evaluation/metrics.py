@@ -148,11 +148,13 @@ def event_reference_integrity(
             else:
                 unknown.append(f"<invalid-type:{type(value).__name__}>@{index}")
     total = len(references)
+    missing_count = total - valid_count
     return {
         "n_references": total,
         "n_valid_references": valid_count,
-        "n_invalid_references": total - valid_count,
+        "n_invalid_references": missing_count,
         "valid_event_reference_rate": valid_count / total if total else None,
+        "missing_reference_rate": missing_count / total if total else None,
         "unknown_or_invalid_event_ids": sorted(set(unknown)),
     }
 
@@ -369,4 +371,285 @@ def latency_summary_ms(samples_ms: Sequence[float]) -> dict[str, Any]:
         "p95_ms": sorted_values[p95_index],
         "min_ms": sorted_values[0],
         "max_ms": sorted_values[-1],
+    }
+
+
+def classification_metrics(
+    ground_truth_labels: Sequence[str],
+    predicted_labels: Sequence[str],
+    *,
+    labels: Sequence[str] | None = None,
+) -> dict[str, Any]:
+    """Compute multiclass classification metrics with explicit None zero-division policy.
+
+    Zero-division policy:
+    - If a class has 0 predictions (``tp + fp == 0``), its precision is ``None``.
+    - If a class has 0 ground-truth support (``tp + fn == 0``), its recall is ``None``.
+    - If precision or recall is ``None``, its F1 is ``None``; if both are ``0.0``, F1 is ``0.0``.
+    - Macro averages and balanced accuracy average only over classes with defined values
+      and report ``n_classes_undefined`` so undefined classes are never hidden.
+    """
+    truth = _string_sequence(ground_truth_labels, "ground_truth_labels")
+    predicted = _string_sequence(predicted_labels, "predicted_labels")
+    if len(truth) != len(predicted):
+        raise ValueError("ground_truth_labels and predicted_labels must have equal length")
+
+    n = len(truth)
+    if labels is not None:
+        label_order = _string_sequence(labels, "labels", allow_empty=False)
+        if len(set(label_order)) != len(label_order):
+            raise ValueError("labels must not contain duplicates")
+    else:
+        label_order = sorted(set(truth) | set(predicted))
+
+    if n == 0:
+        return {
+            "n_samples": 0,
+            "labels": label_order,
+            "accuracy": None,
+            "balanced_accuracy": None,
+            "macro_precision": None,
+            "macro_recall": None,
+            "macro_f1": None,
+            "weighted_f1": None,
+            "n_classes_undefined_f1": len(label_order),
+            "per_class": {},
+            "confusion_matrix": [[0 for _ in label_order] for _ in label_order],
+        }
+
+    index_by_label = {lbl: idx for idx, lbl in enumerate(label_order)}
+    matrix = [[0 for _ in label_order] for _ in label_order]
+    for t_lbl, p_lbl in zip(truth, predicted):
+        if t_lbl in index_by_label and p_lbl in index_by_label:
+            matrix[index_by_label[t_lbl]][index_by_label[p_lbl]] += 1
+
+    correct = sum(1 for t_lbl, p_lbl in zip(truth, predicted) if t_lbl == p_lbl)
+    accuracy = correct / n
+
+    per_class: dict[str, dict[str, Any]] = {}
+    precisions: list[float] = []
+    recalls: list[float] = []
+    f1s: list[float] = []
+    weighted_f1_num = 0.0
+    weighted_support = 0
+    undefined_f1_count = 0
+
+    for lbl in label_order:
+        tp = sum(1 for t_lbl, p_lbl in zip(truth, predicted) if t_lbl == lbl and p_lbl == lbl)
+        fp = sum(1 for t_lbl, p_lbl in zip(truth, predicted) if t_lbl != lbl and p_lbl == lbl)
+        fn = sum(1 for t_lbl, p_lbl in zip(truth, predicted) if t_lbl == lbl and p_lbl != lbl)
+        support = tp + fn
+        pred_count = tp + fp
+
+        prec: float | None = (tp / pred_count) if pred_count > 0 else None
+        rec: float | None = (tp / support) if support > 0 else None
+        if prec is None or rec is None:
+            f1: float | None = None
+            undefined_f1_count += 1
+        elif (prec + rec) == 0.0:
+            f1 = 0.0
+        else:
+            f1 = (2.0 * prec * rec) / (prec + rec)
+
+        if prec is not None:
+            precisions.append(prec)
+        if rec is not None:
+            recalls.append(rec)
+        if f1 is not None:
+            f1s.append(f1)
+            if support > 0:
+                weighted_f1_num += f1 * support
+                weighted_support += support
+
+        per_class[lbl] = {
+            "support": support,
+            "predicted_count": pred_count,
+            "precision": prec,
+            "recall": rec,
+            "f1": f1,
+        }
+
+    return {
+        "n_samples": n,
+        "labels": label_order,
+        "accuracy": accuracy,
+        "balanced_accuracy": mean(recalls) if recalls else None,
+        "macro_precision": mean(precisions) if precisions else None,
+        "macro_recall": mean(recalls) if recalls else None,
+        "macro_f1": mean(f1s) if f1s else None,
+        "weighted_f1": (weighted_f1_num / weighted_support) if weighted_support > 0 else None,
+        "n_classes_undefined_f1": undefined_f1_count,
+        "per_class": per_class,
+        "confusion_matrix": matrix,
+    }
+
+
+def rca_evaluation_metrics(
+    predictions: Sequence[Any],
+    cases: Sequence[Any],
+    *,
+    ks: Sequence[int] = (1, 3),
+    known_event_ids_by_case: Mapping[str, Iterable[str]] | None = None,
+) -> dict[str, Any]:
+    """Evaluate IncidentPrediction objects aligned to IncidentCase ground truth.
+
+    Failed, invalid_output, timeout, error, and missing predictions are NEVER
+    dropped from the denominator: they contribute 0.0 to Top-k/MRR and are
+    tracked separately from wrong (``status == "ok"``) predictions.
+    """
+    case_list = list(cases)
+    pred_list = list(predictions)
+
+    case_ids = [c.case_id for c in case_list]
+    if len(set(case_ids)) != len(case_ids):
+        raise ValueError("cases contains duplicate case_id values")
+
+    pred_by_id: dict[str, Any] = {}
+    for pred in pred_list:
+        if pred.case_id in pred_by_id:
+            raise ValueError(f"predictions contains duplicate case_id: {pred.case_id}")
+        pred_by_id[pred.case_id] = pred
+
+    extra_preds = sorted(set(pred_by_id) - set(case_ids))
+    if extra_preds:
+        raise ValueError(f"predictions contain unknown case_ids: {extra_preds}")
+
+    n_incidents = len(case_list)
+    if n_incidents == 0:
+        return {
+            "n_incidents": 0,
+            "n_succeeded": 0,
+            "n_wrong_top1": 0,
+            "n_failed": 0,
+            "n_invalid_output": 0,
+            "n_timeout": 0,
+            "n_error": 0,
+            "n_missing": 0,
+            "failed_prediction_rate": None,
+            "invalid_prediction_rate": None,
+            "schema_failure_rate": None,
+            "top_1_accuracy": None,
+            "top_k_accuracy": {str(k): None for k in ks},
+            "recall_at_k": {str(k): None for k in ks},
+            "mean_reciprocal_rank": None,
+            "invalid_citation_rate": None,
+            "n_citations_total": 0,
+            "n_invalid_citations": 0,
+        }
+
+    ranked_lists: list[list[str]] = []
+    truths: list[str] = []
+    n_succeeded = 0
+    n_wrong_top1 = 0
+    n_invalid_output = 0
+    n_timeout = 0
+    n_error = 0
+    n_missing = 0
+    n_citations_total = 0
+    n_invalid_citations = 0
+
+    for case in case_list:
+        truths.append(case.root_cause_service)
+        pred = pred_by_id.get(case.case_id)
+        if pred is None:
+            n_missing += 1
+            ranked_lists.append([])
+            continue
+
+        if pred.status == "ok":
+            n_succeeded += 1
+            ranking = list(pred.ranked_services)
+            ranked_lists.append(ranking)
+            if not ranking or ranking[0] != case.root_cause_service:
+                n_wrong_top1 += 1
+        elif pred.status == "invalid_output":
+            n_invalid_output += 1
+            ranked_lists.append([])
+        elif pred.status == "timeout":
+            n_timeout += 1
+            ranked_lists.append([])
+        else:
+            n_error += 1
+            ranked_lists.append([])
+
+        if known_event_ids_by_case is not None and case.case_id in known_event_ids_by_case:
+            known = set(known_event_ids_by_case[case.case_id])
+            for cited_id in pred.cited_event_ids:
+                n_citations_total += 1
+                if cited_id not in known:
+                    n_invalid_citations += 1
+
+    ranking_scores = ranked_root_cause_metrics(ranked_lists, truths, ks=ks)
+    n_failed = n_incidents - n_succeeded
+    invalid_citation_rate = (
+        (n_invalid_citations / n_citations_total)
+        if (known_event_ids_by_case is not None and n_citations_total > 0)
+        else None
+    )
+
+    return {
+        "n_incidents": n_incidents,
+        "n_succeeded": n_succeeded,
+        "n_wrong_top1": n_wrong_top1,
+        "n_failed": n_failed,
+        "n_invalid_output": n_invalid_output,
+        "n_timeout": n_timeout,
+        "n_error": n_error,
+        "n_missing": n_missing,
+        "failed_prediction_rate": n_failed / n_incidents,
+        "invalid_prediction_rate": n_invalid_output / n_incidents,
+        "schema_failure_rate": n_invalid_output / n_incidents,
+        "top_1_accuracy": ranking_scores["top_1_accuracy"],
+        "top_k_accuracy": ranking_scores["top_k_accuracy"],
+        "recall_at_k": ranking_scores["recall_at_k"],
+        "mean_reciprocal_rank": ranking_scores["mean_reciprocal_rank"],
+        "invalid_citation_rate": invalid_citation_rate,
+        "n_citations_total": n_citations_total,
+        "n_invalid_citations": n_invalid_citations,
+    }
+
+
+def efficiency_summary(
+    predictions: Sequence[Any],
+    *,
+    stage_latencies_ms: Mapping[str, Sequence[float]] | None = None,
+    n_llm_calls: int | None = None,
+    retry_count: int | None = None,
+    error_count: int | None = None,
+) -> dict[str, Any]:
+    """Summarize runtime, token usage, and cost without fabricating unavailable telemetry."""
+    pred_list = list(predictions)
+    latencies = [float(p.latency_ms) for p in pred_list]
+
+    token_records = [p.token_usage for p in pred_list if p.token_usage is not None]
+    n_measured_tokens = sum(1 for r in token_records if not r.is_estimated)
+    n_estimated_tokens = sum(1 for r in token_records if r.is_estimated)
+
+    input_vals = [r.input_tokens for r in token_records if r.input_tokens is not None]
+    output_vals = [r.output_tokens for r in token_records if r.output_tokens is not None]
+    total_vals = [r.total_tokens for r in token_records if r.total_tokens is not None]
+    cost_vals = [r.estimated_cost_usd for r in token_records if r.estimated_cost_usd is not None]
+    pricing_sources = sorted({r.pricing_source for r in token_records if r.pricing_source})
+
+    stages: dict[str, Any] = {}
+    if stage_latencies_ms is not None:
+        for stage_name, samples in sorted(stage_latencies_ms.items()):
+            stages[stage_name] = latency_summary_ms(list(samples))
+
+    return {
+        "n_predictions": len(pred_list),
+        "end_to_end_latency_ms": latency_summary_ms(latencies),
+        "stage_latencies_ms": stages,
+        "n_llm_calls": n_llm_calls,
+        "retry_count": retry_count,
+        "error_count": error_count,
+        "n_predictions_with_token_usage": len(token_records),
+        "n_measured_token_records": n_measured_tokens,
+        "n_estimated_token_records": n_estimated_tokens,
+        "input_tokens_total": sum(input_vals) if input_vals else None,
+        "output_tokens_total": sum(output_vals) if output_vals else None,
+        "total_tokens_total": sum(total_vals) if total_vals else None,
+        "n_predictions_with_cost": len(cost_vals),
+        "estimated_cost_usd_total": sum(cost_vals) if cost_vals else None,
+        "pricing_sources": pricing_sources,
     }

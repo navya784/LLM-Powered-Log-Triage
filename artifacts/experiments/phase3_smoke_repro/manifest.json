@@ -1,0 +1,156 @@
+{
+  "baseline_or_ablation": {
+    "model_config_snapshot": {
+      "extra_params": {
+        "n_keywords": 13,
+        "use_keywords": true,
+        "use_severity": true
+      },
+      "max_tokens": null,
+      "method_name": "baseline_keyword_severity",
+      "model_name": "keyword_severity_heuristic",
+      "model_version": "1.0",
+      "prompt_version": null,
+      "provider": "deterministic_baseline",
+      "seed": null,
+      "temperature": null,
+      "truncation_applied": false
+    },
+    "name": "keyword_severity",
+    "run_kind": "baseline"
+  },
+  "checksums": {
+    "checksums.json": "59d723c9b07968c230b2f9a231e9cdac3a8172a607844554d8e8da7e80fcfa61",
+    "config.json": "a42582c88283d425fb9a0153f7c11b851468f26f91a9d2a87349f6534f60292c",
+    "environment.json": "b7555ad6f73c9a9d4ee805d0660407a012221f5df94c8634c4c35f90bb9706cc",
+    "evaluation.json": "13ad6fe14095e5438656f53dab14103a35b430f5a113f053a855043f69f5ce86",
+    "predictions.jsonl": "2cae2c15f6d8cb0dbe30d09068ceca0d991490d7768442d8356ee00d35ee6540",
+    "run.log": "4d8530caba6df191ddb4832bdc7ee6623f038287918e6028101d487e1d1367d9",
+    "summary.json": "61c3c3d0f233ea9bc76023870c822b4bffe301494b406a6f9820cc998e8e394e"
+  },
+  "config": {
+    "dataset_path": "data\\synthetic_rca_fixture.json",
+    "experiment_name": "baseline_keyword_severity",
+    "extra_params": {},
+    "ks": [
+      1,
+      3
+    ],
+    "labels_path": null,
+    "run_kind": "baseline",
+    "seed": 0,
+    "split": null,
+    "target_name": "keyword_severity"
+  },
+  "dataset": {
+    "dataset_name": "synthetic-rca-phase1-fixture",
+    "dataset_path": "data\\synthetic_rca_fixture.json",
+    "dataset_sha256": "84e0ba431a7adcef43012bff21942e10aaa0594124905b83f725a82adc697681",
+    "dataset_version": "1.0.0",
+    "is_synthetic": true,
+    "n_cases": 4,
+    "root_cause_service_counts": {
+      "auth": 1,
+      "cache": 1,
+      "database": 1,
+      "shipping": 1
+    },
+    "split_counts": {
+      "smoke": 4
+    }
+  },
+  "environment": {
+    "git_commit": null,
+    "git_unavailable_note": "Repository root has no .git directory (extracted archive); Git commit unavailable.",
+    "os_name": "Windows",
+    "package_versions": {
+      "PyYAML": "6.0.3",
+      "networkx": "3.7",
+      "numpy": "2.4.4",
+      "pandas": "2.3.3",
+      "pydantic": "2.13.4",
+      "pytest": "8.4.2",
+      "scikit-learn": "1.9.1"
+    },
+    "platform": "Windows-11-10.0.26200-SP0",
+    "python_executable_basename": "python.exe",
+    "python_version": "3.14.3"
+  },
+  "error": null,
+  "evaluation_summary": {
+    "efficiency_metrics": {
+      "end_to_end_latency_ms": {
+        "max_ms": 0.4935,
+        "mean_ms": 0.4078,
+        "median_ms": 0.4696,
+        "min_ms": 0.1985,
+        "n_samples": 4,
+        "p95_ms": 0.4935
+      },
+      "error_count": null,
+      "estimated_cost_usd_total": null,
+      "input_tokens_total": null,
+      "n_estimated_token_records": 0,
+      "n_llm_calls": null,
+      "n_measured_token_records": 0,
+      "n_predictions": 4,
+      "n_predictions_with_cost": 0,
+      "n_predictions_with_token_usage": 0,
+      "output_tokens_total": null,
+      "pricing_sources": [],
+      "retry_count": null,
+      "stage_latencies_ms": {},
+      "total_tokens_total": null
+    },
+    "is_synthetic": true,
+    "rca_metrics": {
+      "failed_prediction_rate": 0.0,
+      "invalid_citation_rate": null,
+      "invalid_prediction_rate": 0.0,
+      "mean_reciprocal_rank": 1.0,
+      "n_citations_total": 0,
+      "n_error": 0,
+      "n_failed": 0,
+      "n_incidents": 4,
+      "n_invalid_citations": 0,
+      "n_invalid_output": 0,
+      "n_missing": 0,
+      "n_succeeded": 4,
+      "n_timeout": 0,
+      "n_wrong_top1": 0,
+      "recall_at_k": {
+        "1": 1.0,
+        "3": 1.0
+      },
+      "schema_failure_rate": 0.0,
+      "top_1_accuracy": 1.0,
+      "top_k_accuracy": {
+        "1": 1.0,
+        "3": 1.0
+      }
+    },
+    "status": "completed"
+  },
+  "experiment_id": "phase3_smoke_repro",
+  "experiment_name": "baseline_keyword_severity",
+  "finished_at_utc": "2026-12-03T16:45:43.607415+00:00",
+  "git_commit": null,
+  "input_artifacts": {
+    "dataset_path": "data\\synthetic_rca_fixture.json",
+    "dataset_sha256": "84e0ba431a7adcef43012bff21942e10aaa0594124905b83f725a82adc697681"
+  },
+  "manifest_schema_version": "1.0.0",
+  "output_artifacts": [
+    "checksums.json",
+    "config.json",
+    "environment.json",
+    "evaluation.json",
+    "predictions.jsonl",
+    "run.log",
+    "summary.json"
+  ],
+  "random_seed": 0,
+  "run_kind": "baseline",
+  "started_at_utc": "2026-12-03T16:45:43.505875+00:00",
+  "status": "completed"
+}

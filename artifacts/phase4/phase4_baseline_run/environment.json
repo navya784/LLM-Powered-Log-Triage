@@ -1,0 +1,20 @@
+{
+  "architecture": "AMD64",
+  "cpu_count": 16,
+  "git_commit": null,
+  "git_unavailable_note": "Repository root has no .git directory (extracted archive); Git commit unavailable.",
+  "os_name": "Windows",
+  "package_versions": {
+    "PyYAML": "6.0.3",
+    "networkx": "3.7",
+    "numpy": "2.4.4",
+    "pandas": "2.3.3",
+    "pydantic": "2.13.4",
+    "pytest": "8.4.2",
+    "scikit-learn": "1.9.1"
+  },
+  "platform": "Windows-11-10.0.26200-SP0",
+  "processor": "AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD",
+  "python_executable_basename": "python.exe",
+  "python_version": "3.14.3"
+}

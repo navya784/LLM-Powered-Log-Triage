@@ -1,0 +1,54 @@
+{
+  "efficiency_metrics": {
+    "end_to_end_latency_ms": {
+      "max_ms": 0.6592,
+      "mean_ms": 0.356725,
+      "median_ms": 0.2924,
+      "min_ms": 0.1829,
+      "n_samples": 4,
+      "p95_ms": 0.6592
+    },
+    "error_count": null,
+    "estimated_cost_usd_total": null,
+    "input_tokens_total": null,
+    "n_estimated_token_records": 0,
+    "n_llm_calls": null,
+    "n_measured_token_records": 0,
+    "n_predictions": 4,
+    "n_predictions_with_cost": 0,
+    "n_predictions_with_token_usage": 0,
+    "output_tokens_total": null,
+    "pricing_sources": [],
+    "retry_count": null,
+    "stage_latencies_ms": {},
+    "total_tokens_total": null
+  },
+  "is_synthetic": true,
+  "rca_metrics": {
+    "failed_prediction_rate": 0.0,
+    "invalid_citation_rate": null,
+    "invalid_prediction_rate": 0.0,
+    "mean_reciprocal_rank": 1.0,
+    "n_citations_total": 0,
+    "n_error": 0,
+    "n_failed": 0,
+    "n_incidents": 4,
+    "n_invalid_citations": 0,
+    "n_invalid_output": 0,
+    "n_missing": 0,
+    "n_succeeded": 4,
+    "n_timeout": 0,
+    "n_wrong_top1": 0,
+    "recall_at_k": {
+      "1": 1.0,
+      "3": 1.0
+    },
+    "schema_failure_rate": 0.0,
+    "top_1_accuracy": 1.0,
+    "top_k_accuracy": {
+      "1": 1.0,
+      "3": 1.0
+    }
+  },
+  "status": "completed"
+}
