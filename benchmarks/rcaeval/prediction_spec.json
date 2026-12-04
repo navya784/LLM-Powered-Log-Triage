@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "experiment_id": "rcaeval-incident-001-blind-v1",
+  "dataset_name": "RCAEval",
+  "dataset_version": "RE2-OB; adapter=rcaeval-adapter-v3",
+  "dataset_split": "incident_001",
+  "dataset_source": "RCAEval RE2-OB incident_001, redacted inputs prepared by rcaeval-adapter-v3",
+  "cases": [
+    {
+      "case_id": "incident_001",
+      "log_path": "../../data/rcaeval_prepared/incident_001_redacted_v3_verified/normalized_logs.jsonl",
+      "plan_path": "../../data/rcaeval_candidate_review/incident_001_redacted_v3_verified/incident_plan.blind.json"
+    }
+  ]
+}
