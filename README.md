@@ -217,6 +217,11 @@ python -m pytest -q
 
 The blind-prediction tests inject a fake pipeline runner and do not make provider calls. A passing unit-test suite does not, by itself, demonstrate that a production prediction specification is configured or that a full benchmark experiment has completed.
 
+### Running the RCAEval prediction preflight
+
+The repository includes `scripts/smoke_blind_predictions.py`. Run it from the repository root to validate the label-free spec and locally prepared incident plan; the default mode makes no provider calls. A live prediction run requires the explicit `--allow-live-api` flag. See [`benchmarks/rcaeval/README.md`](benchmarks/rcaeval/README.md) for the required local files and workflow.
+
+
 ## RCAEval Data Verification and Analysis
 
 The repository includes utilities for verifying prepared RCAEval inputs and investigating incident logs and traces. For example:
