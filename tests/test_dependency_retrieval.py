@@ -563,3 +563,209 @@ def test_search_events_cli_loads_rcaeval_artifact_and_explicit_alias(tmp_path, m
     edge = expansion["hits"][0]["dependency_paths"][0]["edges"][0]
     assert edge["provenance_source"] == "RCAEval trace parentSpanID relationships"
     assert edge["observation_count"] == 311
+
+
+def test_error_only_graph_filter_keeps_explicit_error_indicators_without_rescoring():
+    events = [
+        event("seed", "checkout database symptom", "frontendservice"),
+        event("checkout-error", "checkout database connection timeout", "checkoutservice"),
+        event("checkout-routine", "checkout database query completed", "checkoutservice"),
+    ]
+    events[2]["severity"] = "INFO"
+    retriever = HybridEventRetriever(events)
+    seed_hits = retriever.search("checkout database symptom", services={"frontendservice"}, top_k=1)
+    index = ServiceDependencyIndex.from_payload(
+        {
+            "directed": True,
+            "nodes": [{"id": "frontendservice"}, {"id": "checkoutservice"}],
+            "edges": [
+                {
+                    "consumer": "frontendservice",
+                    "provider": "checkoutservice",
+                    "source": "test_trace",
+                    "confidence": None,
+                    "observation_count": 3,
+                    "dependency_direction": "consumer_to_provider",
+                    "metadata": {},
+                }
+            ],
+        }
+    )
+    result = retrieve_dependency_context(
+        retriever,
+        "checkout database",
+        seed_hits,
+        index,
+        max_hops=1,
+        top_k_per_service=5,
+    )
+
+    before_scores = {item.hit.event.event_id: item.hit.retrieval_score for item in result.hits}
+    payload = dependency_expansion_to_dict(result, error_only=True)
+
+    assert payload["expanded_hit_count"] == 2
+    assert payload["error_indicator_hit_count"] == 1
+    assert payload["filtered_out_hit_count"] == 1
+    assert [item["event_id"] for item in payload["hits"]] == ["checkout-error"]
+    assert payload["hits"][0]["error_indicator"]["matched"] is True
+    assert "message:timeout" in payload["hits"][0]["error_indicator"]["indicators"]
+    assert before_scores == {item.hit.event.event_id: item.hit.retrieval_score for item in result.hits}
+    assert "heuristic" in payload["result_controls"]["policy"]
+
+
+def test_graph_duplicate_collapse_preserves_members_and_merged_paths():
+    events = [
+        event("seed", "checkout database symptom", "frontendservice"),
+        event("checkout-copy-a", "checkout database connection timeout", "checkoutservice"),
+        event("checkout-copy-b", "checkout database connection timeout", "checkoutservice"),
+    ]
+    retriever = HybridEventRetriever(events)
+    seed_hits = retriever.search("checkout database symptom", services={"frontendservice"}, top_k=1)
+    index = ServiceDependencyIndex.from_payload(
+        {
+            "directed": True,
+            "nodes": [{"id": "frontendservice"}, {"id": "checkoutservice"}],
+            "edges": [
+                {
+                    "consumer": "frontendservice",
+                    "provider": "checkoutservice",
+                    "source": "test_trace",
+                    "confidence": None,
+                    "observation_count": 3,
+                    "dependency_direction": "consumer_to_provider",
+                    "metadata": {},
+                }
+            ],
+        }
+    )
+    result = retrieve_dependency_context(
+        retriever,
+        "checkout database connection timeout",
+        seed_hits,
+        index,
+        max_hops=1,
+        top_k_per_service=5,
+    )
+    payload = dependency_expansion_to_dict(
+        result,
+        collapse_duplicates=True,
+        duplicate_window_seconds=2.0,
+    )
+
+    assert payload["expanded_hit_count"] == 2
+    assert payload["displayed_hit_count"] == 1
+    group = payload["hits"][0]
+    assert group["occurrence_count"] == 2
+    assert set(group["member_event_ids"]) == {"checkout-copy-a", "checkout-copy-b"}
+    assert len(group["members"]) == 2
+    assert group["dependency_paths"][0]["service_path"] == [
+        "frontendservice", "checkoutservice"
+    ]
+    assert "occurrence_count does not boost relevance" in group["group_score_policy"]
+
+
+def test_graph_top_k_caps_display_rows_and_reports_omitted_count():
+    events = [
+        event("seed", "checkout database symptom", "frontendservice"),
+        event("checkout-a", "checkout database timeout one", "checkoutservice"),
+        event("checkout-b", "checkout database timeout two", "checkoutservice"),
+        event("checkout-c", "checkout database timeout three", "checkoutservice"),
+    ]
+    retriever = HybridEventRetriever(events)
+    seed_hits = retriever.search("checkout database symptom", services={"frontendservice"}, top_k=1)
+    index = ServiceDependencyIndex.from_payload(
+        {
+            "directed": True,
+            "nodes": [{"id": "frontendservice"}, {"id": "checkoutservice"}],
+            "edges": [
+                {
+                    "consumer": "frontendservice",
+                    "provider": "checkoutservice",
+                    "source": "test_trace",
+                    "confidence": None,
+                    "observation_count": 3,
+                    "dependency_direction": "consumer_to_provider",
+                    "metadata": {},
+                }
+            ],
+        }
+    )
+    result = retrieve_dependency_context(
+        retriever,
+        "checkout database timeout",
+        seed_hits,
+        index,
+        max_hops=1,
+        top_k_per_service=5,
+    )
+    payload = dependency_expansion_to_dict(result, max_hits=1)
+
+    assert payload["expanded_hit_count"] == 3
+    assert payload["displayed_hit_count"] == 1
+    assert payload["omitted_display_row_count_by_cap"] == 2
+    assert payload["result_controls"]["max_hits"] == 1
+
+
+def test_cli_graph_error_filter_and_duplicate_controls_are_wired(tmp_path, monkeypatch, capsys):
+    import json
+    import sys
+
+    from scripts import search_events
+
+    events_path = tmp_path / "events.jsonl"
+    rows = [
+        event("seed", "checkout database symptom", "frontendservice"),
+        event("checkout-error", "checkout database connection timeout", "checkoutservice"),
+        event("checkout-routine", "checkout database query completed", "checkoutservice"),
+    ]
+    rows[2]["severity"] = "INFO"
+    events_path.write_text("\n".join(json.dumps(row) for row in rows) + "\n", encoding="utf-8")
+    graph_path = tmp_path / "dependency_graph.json"
+    graph_path.write_text(
+        json.dumps(
+            {
+                "directed": True,
+                "nodes": [{"id": "frontendservice"}, {"id": "checkoutservice"}],
+                "edges": [
+                    {
+                        "source": "test_trace",
+                        "target": "checkoutservice",
+                        "consumer": "frontendservice",
+                        "provider": "checkoutservice",
+                        "confidence": None,
+                        "observation_count": 3,
+                        "dependency_direction": "consumer_to_provider",
+                        "metadata": {},
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "search_events",
+            "--events", str(events_path),
+            "--query", "checkout database symptom",
+            "--service", "frontendservice",
+            "--dependency-graph", str(graph_path),
+            "--top-k", "1",
+            "--graph-seed-top-k", "1",
+            "--graph-top-k-per-service", "5",
+            "--graph-top-k", "5",
+            "--graph-error-only",
+            "--collapse-graph-duplicates",
+        ],
+    )
+
+    assert search_events.main() == 0
+    payload = json.loads(capsys.readouterr().out)
+    expansion = payload["graph_expansion"]
+    assert expansion["expanded_hit_count"] == 2
+    assert expansion["filtered_out_hit_count"] == 1
+    assert [item["event_id"] for item in expansion["hits"]] == ["checkout-error"]
+    assert expansion["result_controls"]["error_only"] is True
+    assert expansion["result_controls"]["collapse_duplicates"] is True

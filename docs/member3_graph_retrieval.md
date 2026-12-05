@@ -29,6 +29,8 @@ python -m scripts.search_events `
   --graph-max-hops 2 `
   --graph-seed-top-k 5 `
   --graph-top-k-per-service 3 `
+  --graph-top-k 10 `
+  --collapse-graph-duplicates `
   --top-k 10
 ```
 
@@ -58,6 +60,19 @@ Useful options:
 - `--graph-top-k-per-service`: per-related-service result cap.
 - `--graph-min-confidence`: optional minimum supplied edge confidence; default `0.0`. Edges with unknown confidence (`null`) remain eligible because the source provides no confidence value to compare.
 - `--graph-max-services`: maximum number of related services expanded.
+- `--graph-top-k`: maximum number of graph-expanded display rows after filtering
+  and optional duplicate grouping (default: 10). The primary `hits` list is not
+  affected.
+- `--collapse-graph-duplicates`: optionally group exact repeated messages by
+  service, severity, and normalized message within the configured time window.
+  Original event IDs and dependency paths remain attached to each group.
+- `--graph-duplicate-window-seconds`: duplicate grouping window (default: 2.0).
+- `--graph-error-only`: optional heuristic filter that retains graph-expanded
+  events with an error-like severity (`ERROR`, `FATAL`, etc.) or conservative
+  message indicators such as `failed`, `timeout`, `exception`, `unavailable`,
+  or `connection reset`. It is a surface-text filter, not a verified failure
+  label; use ordinary context mode when potentially relevant events may not
+  contain these terms.
 
 ## Output contract
 
@@ -70,7 +85,11 @@ The CLI keeps two result sections separate:
 Graph-expanded hits retain their ordinary lexical/semantic scores. The graph
 path is metadata and does not add a relevance bonus. Per-service limits are
 applied in one retrieval pass so a semantic query embedding is computed once
-for the expanded service set.
+for the expanded service set. A global `--graph-top-k` cap controls context
+volume after retrieval; it does not alter the primary ranking. Optional error-
+only filtering is heuristic, and optional duplicate grouping preserves every
+member event ID and merges dependency paths. Duplicate frequency never boosts
+relevance or causal confidence.
 
 `matched_seed_services` and `unmatched_seed_services` are reported separately.
 `seed_aliases_applied` lists only explicit mappings actually used. Without an
@@ -90,7 +109,7 @@ invented as a dependency.
 ## Interpretation and limitations
 
 - Trace-derived edges describe observed parent-child service relationships in
-'the prepared trace window. They do not prove that a particular error was caused
+the prepared trace window. They do not prove that a particular error was caused
   by the dependency or establish root cause.
 - RCAEval `call_count` is retained as `observation_count`. It is not a confidence
   score or calibrated probability.

@@ -12,9 +12,10 @@ from dataclasses import dataclass, field
 import json
 import math
 from pathlib import Path
+import re
 from typing import Any, Literal
 
-from .event_retriever import HybridEventRetriever, RetrievalHit
+from .event_retriever import HybridEventRetriever, RetrievalHit, group_duplicate_hits
 
 GraphDirection = Literal["providers", "consumers", "both"]
 
@@ -509,8 +510,71 @@ def retrieve_dependency_context(
     )
 
 
-def dependency_expansion_to_dict(result: DependencyExpansionResult) -> dict[str, Any]:
-    """Serialize expansion provenance without changing retrieval relevance."""
+_ERROR_SEVERITY_LABELS = frozenset({"error", "err", "critical", "fatal", "alert", "emergency"})
+_ERROR_MESSAGE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("error", re.compile(r"\berrors?\b", re.IGNORECASE)),
+    ("failed", re.compile(r"\bfail(?:ed|ure|ures)?\b", re.IGNORECASE)),
+    ("exception", re.compile(r"\bexceptions?\b", re.IGNORECASE)),
+    ("timeout", re.compile(r"\btime(?:d)?\s*out\b|\btimeouts?\b", re.IGNORECASE)),
+    ("unavailable", re.compile(r"\bunavailable\b", re.IGNORECASE)),
+    ("refused", re.compile(r"\brefused\b", re.IGNORECASE)),
+    ("fatal", re.compile(r"\bfatal\b", re.IGNORECASE)),
+    ("panic", re.compile(r"\bpanic(?:ked)?\b", re.IGNORECASE)),
+    ("crash", re.compile(r"\bcrash(?:ed|es)?\b", re.IGNORECASE)),
+    ("connection_reset", re.compile(r"\bconnection reset\b", re.IGNORECASE)),
+    ("deadline_exceeded", re.compile(r"\bdeadline exceeded\b", re.IGNORECASE)),
+)
+
+
+def _error_indicator(event: Any) -> dict[str, Any]:
+    """Return transparent heuristic error markers without changing retrieval scores."""
+    severity = event.severity if isinstance(event.severity, str) else None
+    normalized_severity = severity.strip().casefold() if severity else ""
+    severity_match = normalized_severity in _ERROR_SEVERITY_LABELS
+    message = event.message if isinstance(event.message, str) else ""
+    message_matches = [label for label, pattern in _ERROR_MESSAGE_PATTERNS if pattern.search(message)]
+    indicators = []
+    if severity_match:
+        indicators.append(f"severity:{normalized_severity}")
+    indicators.extend(f"message:{label}" for label in message_matches)
+    return {
+        "matched": bool(indicators),
+        "indicators": indicators,
+        "classification": "error_indicator" if indicators else "context_only",
+        "note": "Heuristic surface indicator only; not a verified failure or causal finding.",
+    }
+
+
+def dependency_expansion_to_dict(
+    result: DependencyExpansionResult,
+    *,
+    max_hits: int | None = None,
+    error_only: bool = False,
+    collapse_duplicates: bool = False,
+    duplicate_window_seconds: float = 2.0,
+) -> dict[str, Any]:
+    """Serialize graph context with optional filtering and display compression.
+
+    These controls affect only the graph-expanded display payload. They do not
+    modify the primary retrieval ranking, underlying event index, dependency
+    graph, or event evidence. Error-only matching is deliberately heuristic.
+    """
+    if max_hits is not None and (
+        isinstance(max_hits, bool) or not isinstance(max_hits, int) or max_hits < 1
+    ):
+        raise ValueError("max_hits must be a positive integer or None")
+    if not isinstance(error_only, bool):
+        raise TypeError("error_only must be a boolean")
+    if not isinstance(collapse_duplicates, bool):
+        raise TypeError("collapse_duplicates must be a boolean")
+    if (
+        isinstance(duplicate_window_seconds, bool)
+        or not isinstance(duplicate_window_seconds, (int, float))
+        or not math.isfinite(duplicate_window_seconds)
+        or duplicate_window_seconds < 0
+    ):
+        raise ValueError("duplicate_window_seconds must be a finite non-negative number")
+
     def path_payload(path: DependencyPath) -> dict[str, Any]:
         return {
             "seed_service": path.seed_service,
@@ -529,27 +593,73 @@ def dependency_expansion_to_dict(result: DependencyExpansionResult) -> dict[str,
             ],
         }
 
-    hits = []
-    for item in result.hits:
+    def hit_payload(item: GraphExpandedHit) -> dict[str, Any]:
         event = item.hit.event
-        hits.append(
-            {
-                "event_id": event.event_id,
-                "service": event.service,
-                "severity": event.severity,
-                "timestamp_iso": event.timestamp_iso,
-                "source_file": event.source_file,
-                "line_number": event.line_number,
-                "message": event.message,
-                "retrieval_score": item.hit.retrieval_score,
-                "lexical_score": item.hit.lexical_score,
-                "semantic_score": item.hit.semantic_score,
-                "lexical_rank": item.hit.lexical_rank,
-                "semantic_rank": item.hit.semantic_rank,
-                "retrieval_sources": list(item.hit.retrieval_sources),
-                "dependency_paths": [path_payload(path) for path in item.paths],
-            }
+        return {
+            "event_id": event.event_id,
+            "service": event.service,
+            "severity": event.severity,
+            "timestamp_iso": event.timestamp_iso,
+            "source_file": event.source_file,
+            "line_number": event.line_number,
+            "message": event.message,
+            "retrieval_score": item.hit.retrieval_score,
+            "lexical_score": item.hit.lexical_score,
+            "semantic_score": item.hit.semantic_score,
+            "lexical_rank": item.hit.lexical_rank,
+            "semantic_rank": item.hit.semantic_rank,
+            "retrieval_sources": list(item.hit.retrieval_sources),
+            "error_indicator": _error_indicator(event),
+            "dependency_paths": [path_payload(path) for path in item.paths],
+        }
+
+    raw_items = list(result.hits)
+    error_items = [item for item in raw_items if _error_indicator(item.hit.event)["matched"]]
+    eligible_items = error_items if error_only else raw_items
+
+    # Group by the same conservative signature used by base-hit duplicate
+    # grouping. Merge paths at group level so no provenance is discarded.
+    display_rows: list[dict[str, Any]]
+    duplicate_group_count = 0
+    if collapse_duplicates:
+        groups = group_duplicate_hits(
+            [item.hit for item in eligible_items],
+            window_seconds=float(duplicate_window_seconds),
         )
+        item_by_id = {item.hit.event.event_id: item for item in eligible_items}
+        display_rows = []
+        duplicate_group_count = len(groups)
+        for group in groups:
+            members = [item_by_id[hit.event.event_id] for hit in group.members]
+            member_payloads = [hit_payload(item) for item in members]
+            representative = dict(member_payloads[0])
+            merged_paths: list[dict[str, Any]] = []
+            seen_paths: set[str] = set()
+            for member_payload in member_payloads:
+                for path in member_payload["dependency_paths"]:
+                    key = json.dumps(path, sort_keys=True, ensure_ascii=False)
+                    if key not in seen_paths:
+                        seen_paths.add(key)
+                        merged_paths.append(path)
+            representative.update(
+                {
+                    "occurrence_count": group.occurrence_count,
+                    "member_event_ids": list(group.event_ids),
+                    "first_seen": group.first_seen,
+                    "last_seen": group.last_seen,
+                    "members": member_payloads,
+                    "dependency_paths": merged_paths,
+                    "group_score_policy": "representative_member_only; occurrence_count does not boost relevance",
+                }
+            )
+            display_rows.append(representative)
+    else:
+        display_rows = [hit_payload(item) for item in eligible_items]
+
+    uncapped_count = len(display_rows)
+    omitted_by_cap = max(0, uncapped_count - max_hits) if max_hits is not None else 0
+    if max_hits is not None:
+        display_rows = display_rows[:max_hits]
 
     return {
         "enabled": True,
@@ -563,13 +673,32 @@ def dependency_expansion_to_dict(result: DependencyExpansionResult) -> dict[str,
             for item in result.expanded_services
         ],
         "omitted_expanded_service_count": result.omitted_expanded_service_count,
-        "expanded_hit_count": len(hits),
-        "hits": hits,
+        "expanded_hit_count": len(raw_items),
+        "error_indicator_hit_count": len(error_items),
+        "filtered_out_hit_count": len(raw_items) - len(eligible_items),
+        "displayed_hit_count": len(display_rows),
+        "omitted_display_row_count_by_cap": omitted_by_cap,
+        "result_controls": {
+            "error_only": error_only,
+            "max_hits": max_hits,
+            "collapse_duplicates": collapse_duplicates,
+            "duplicate_window_seconds": float(duplicate_window_seconds),
+            "duplicate_group_count_before_cap": duplicate_group_count if collapse_duplicates else None,
+            "policy": (
+                "Error-only mode retains events with an error-like severity or a conservative message keyword. "
+                "This is a heuristic filter, not a verified failure classification."
+                if error_only
+                else "All retrieved graph context is retained; error indicators are annotated but not used to rerank."
+            ),
+        },
+        "hits": display_rows,
         "seed_aliases_applied": dict(result.seed_aliases_applied),
         "graph_provenance_sources": list(result.graph_provenance_sources),
         "interpretation_note": (
             "Dependency paths describe service relationships from the selected graph source; "
             "even trace parent-child relationships establish service-call structure, not root cause or proof of causality. "
-            "Only explicitly supplied seed aliases are applied. Graph-expanded hits remain separate from the primary ranking."
+            "Only explicitly supplied seed aliases are applied. Graph-expanded hits remain separate from the primary ranking. "
+            "Error indicators are heuristic annotations; dependency call counts do not alter relevance scores."
         ),
     }
+
