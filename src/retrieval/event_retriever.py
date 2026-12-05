@@ -464,6 +464,7 @@ class HybridEventRetriever:
         semantic_weight: float = 1.0,
         start_time: str | datetime | None = None,
         end_time: str | datetime | None = None,
+        top_k_per_service: int | None = None,
     ) -> list[RetrievalHit]:
         """Retrieve events by lexical and optional semantic relevance.
 
@@ -471,13 +472,21 @@ class HybridEventRetriever:
         their canonical event snapshots and IDs. Optional timezone-aware
         ``start_time`` and ``end_time`` bounds restrict the searchable time
         interval inclusively. Events without timestamps are excluded when a
-        time bound is supplied. Empty/whitespace-only queries return no hits.
-        Zero lexical matches do not enter the lexical ranking.
+        time bound is supplied. ``top_k_per_service`` applies a deterministic
+        per-service result cap after relevance ranking (useful for graph-guided
+        expansion) while retaining one query encoding pass. Empty/whitespace-only
+        queries return no hits. Zero lexical matches do not enter the lexical ranking.
         """
         if not isinstance(query, str):
             raise TypeError("query must be a string")
         if isinstance(top_k, bool) or not isinstance(top_k, int) or top_k < 1:
             raise ValueError("top_k must be a positive integer")
+        if top_k_per_service is not None and (
+            isinstance(top_k_per_service, bool)
+            or not isinstance(top_k_per_service, int)
+            or top_k_per_service < 1
+        ):
+            raise ValueError("top_k_per_service must be a positive integer or None")
         for name, weight in (("lexical_weight", lexical_weight), ("semantic_weight", semantic_weight)):
             if isinstance(weight, bool) or not isinstance(weight, (int, float)) or not np.isfinite(weight) or weight < 0:
                 raise ValueError(f"{name} must be a finite non-negative number")
@@ -546,10 +555,24 @@ class HybridEventRetriever:
             semantic_ranks[idx] = rank
             fused_scores[idx] = fused_scores.get(idx, 0.0) + semantic_weight / (self._rrf_k + rank)
 
-        ordered = sorted(
+        ordered_all = sorted(
             fused_scores,
             key=lambda idx: (-fused_scores[idx], self._event_ids[idx]),
-        )[:top_k]
+        )
+        if top_k_per_service is None:
+            ordered = ordered_all[:top_k]
+        else:
+            per_service_counts: dict[str | None, int] = {}
+            ordered = []
+            for idx in ordered_all:
+                service = self._events[idx].service
+                count = per_service_counts.get(service, 0)
+                if count >= top_k_per_service:
+                    continue
+                ordered.append(idx)
+                per_service_counts[service] = count + 1
+                if len(ordered) >= top_k:
+                    break
         hits: list[RetrievalHit] = []
         for idx in ordered:
             sources = tuple(
