@@ -488,3 +488,33 @@ def test_duplicate_hit_grouping_rejects_invalid_window():
         group_duplicate_hits([], window_seconds=-1)
     with pytest.raises(ValueError, match="finite non-negative"):
         group_duplicate_hits([], window_seconds=float("nan"))
+
+
+def test_top_k_per_service_limits_each_service_after_global_relevance_ranking():
+    retriever = HybridEventRetriever(
+        [
+            event("front-1", "database connection timeout", service="frontend"),
+            event("front-2", "database connection timeout", service="frontend"),
+            event("checkout-1", "database connection timeout", service="checkoutservice"),
+            event("checkout-2", "database connection timeout", service="checkoutservice"),
+        ]
+    )
+
+    hits = retriever.search(
+        "database connection timeout",
+        top_k=4,
+        top_k_per_service=1,
+    )
+
+    services = [hit.event.service for hit in hits]
+    assert len(hits) == 2
+    assert services.count("frontend") == 1
+    assert services.count("checkoutservice") == 1
+
+
+def test_top_k_per_service_validates_positive_integer():
+    retriever = HybridEventRetriever([event("evt-1", "connection timeout")])
+    with pytest.raises(ValueError, match="top_k_per_service must be a positive integer"):
+        retriever.search("connection timeout", top_k_per_service=0)
+    with pytest.raises(ValueError, match="top_k_per_service must be a positive integer"):
+        retriever.search("connection timeout", top_k_per_service=True)
