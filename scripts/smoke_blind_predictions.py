@@ -144,6 +144,7 @@ def validate_prediction_inputs(spec_path: str | Path) -> dict[str, Any]:
                 "log_path": log_path,
                 "plan_path": plan_path,
                 "candidate_count": len(plan.candidate_event_ids),
+                "abstention_expected": not bool(plan.candidate_event_ids),
                 "source_name": plan.source_name,
                 "adapter_manifest": adapter_manifest,
             }
@@ -180,10 +181,19 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="explicit model ID for a live run (or set LLM_MODEL in the environment/.env)",
     )
-    parser.add_argument(
+    execution = parser.add_mutually_exclusive_group()
+    execution.add_argument(
         "--allow-live-api",
         action="store_true",
-        help="execute the live OpenAI-backed pipeline; without this flag the command is preflight-only",
+        help="execute live LLM predictions for candidate-bearing cases (requires model ID and API key)",
+    )
+    execution.add_argument(
+        "--run-abstentions",
+        action="store_true",
+        help=(
+            "create a frozen deterministic abstention bundle when every case has zero reviewed "
+            "candidate event IDs; does not require a model or API key"
+        ),
     )
     return parser
 
@@ -207,46 +217,71 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     spec = report["spec"]
+    cases = report["case_results"]
+    has_candidate_cases = any(case["candidate_count"] > 0 for case in cases)
     print("Blind prediction preflight: PASSED")
     print(f"Experiment: {spec.experiment_id}")
     print(f"Dataset: {spec.dataset_name} | version: {spec.dataset_version} | split: {spec.dataset_split}")
     print(f"Specification SHA-256: {report['spec_sha256']}")
-    for case in report["case_results"]:
+    for case in cases:
         adapter_note = "RCAEval adapter provenance verified" if case["adapter_manifest"] else "no adapter manifest detected"
+        outcome_note = "abstention path" if case["abstention_expected"] else "candidate ranking path"
         print(
             f"- {case['case_id']}: candidate_events={case['candidate_count']} | "
-            f"source_name={case['source_name']!r} | {adapter_note}"
+            f"source_name={case['source_name']!r} | {adapter_note} | {outcome_note}"
         )
 
-    if not args.allow_live_api:
+    if not args.allow_live_api and not args.run_abstentions:
         print("\nPRE-FLIGHT ONLY: no model call was made and no prediction bundle was written.")
-        print("Review the incident plan, then rerun with --allow-live-api for an intentional live run.")
+        if has_candidate_cases:
+            print("For an intentional live run with candidate events, use --allow-live-api.")
+        else:
+            print("All cases have zero candidates. Use --run-abstentions to write a deterministic, no-LLM prediction bundle.")
         return 0
 
-    model = (args.model or os.getenv("LLM_MODEL") or "").strip()
-    if not model:
-        print("LIVE RUN BLOCKED: provide --model or set LLM_MODEL.", file=sys.stderr)
+    if args.run_abstentions and has_candidate_cases:
+        print(
+            "ABSTENTION RUN BLOCKED: --run-abstentions requires every case to have an empty "
+            "candidate_event_ids list. Review the plan or use an intentional live run.",
+            file=sys.stderr,
+        )
         return 2
-    if not os.getenv("OPENAI_API_KEY"):
-        print("LIVE RUN BLOCKED: set OPENAI_API_KEY in the environment or local .env file.", file=sys.stderr)
+    if args.allow_live_api and not has_candidate_cases:
+        print(
+            "LIVE RUN NOT NEEDED: all cases have zero candidates. Use --run-abstentions instead; "
+            "no provider call is required.",
+            file=sys.stderr,
+        )
         return 2
 
     output = args.out.resolve()
     if output.exists() and (not output.is_dir() or any(output.iterdir())):
         print(
-            f"LIVE RUN BLOCKED: output directory must be absent or empty: {output}",
+            f"RUN BLOCKED: output directory must be absent or empty: {output}",
             file=sys.stderr,
         )
         return 2
 
-    print("\nLIVE RUN ENABLED: this will call the configured model provider.")
+    model = None
+    if args.allow_live_api:
+        model = (args.model or os.getenv("LLM_MODEL") or "").strip() or None
+        if not model:
+            print("LIVE RUN BLOCKED: provide --model or set LLM_MODEL.", file=sys.stderr)
+            return 2
+        if not os.getenv("OPENAI_API_KEY"):
+            print("LIVE RUN BLOCKED: set OPENAI_API_KEY in the environment or local .env file.", file=sys.stderr)
+            return 2
+        print("\nLIVE RUN ENABLED: this will call the configured model provider for candidate-bearing cases.")
+    else:
+        print("\nDETERMINISTIC ABSTENTION RUN: no candidates were selected; no LLM provider will be called.")
     print("Ground-truth labels are not read by the prediction stage.")
+
     try:
-        result = run_blind_predictions(
+        run_blind_predictions(
             args.spec,
             output,
             model=model,
-            allow_live_api=True,
+            allow_live_api=args.allow_live_api,
         )
         predictions_path = output / "predictions.json"
         frozen, _manifest, _manifest_sha256 = verify_prediction_bundle(predictions_path)
@@ -256,10 +291,14 @@ def main(argv: list[str] | None = None) -> int:
 
     successful = int(frozen.get("n_cases_successful", 0))
     failed = int(frozen.get("n_cases_failed", 0))
+    abstained = int(frozen.get("n_cases_abstained", 0))
     print(f"Prediction bundle verified: {predictions_path}")
-    print(f"Cases successful: {successful} | failed: {failed}")
+    print(f"Cases successful: {successful} | failed: {failed} | abstained: {abstained}")
     if failed:
         print("One or more cases failed; preserve the bundle for audit and inspect failures before scoring.", file=sys.stderr)
+        return 2
+    if args.run_abstentions and abstained != successful:
+        print("ABSTENTION RUN FAILED: not every successful case recorded insufficient evidence.", file=sys.stderr)
         return 2
     print("Prediction artifacts are frozen. Do not modify them before scoring.")
     return 0

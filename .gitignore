@@ -37,3 +37,6 @@ Thumbs.db
 /data/rcaeval_analysis/
 /data/rcaeval_candidate_review/
 /outputs/
+
+# Local retrieval and embedding caches
+.cache/

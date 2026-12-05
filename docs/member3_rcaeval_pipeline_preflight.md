@@ -40,9 +40,9 @@ The script verifies all adapter artifact hashes, re-ingests the normalized JSONL
 
 ## Manual action required
 
-The incident-plan template deliberately has an empty `candidate_event_ids` list and empty evidence annotations. A researcher must inspect `event_review.jsonl` and `service_review.json`, select candidate event IDs without opening the ground-truth annotation file, and add explicit temporal/dependency/manual evidence annotations with documented polarity. Do not infer event-level causality merely from timestamps or trace parent-child structure.
+The incident-plan template deliberately has an empty `candidate_event_ids` list and empty evidence annotations. A researcher must inspect `event_review.jsonl` and `service_review.json` without opening the ground-truth annotation file. Add candidate IDs and explicit temporal/dependency/manual evidence annotations only when the evidence review supports them; document polarity and rationale. Do not infer event-level causality merely from timestamps or trace parent-child structure.
 
-The resulting template is not runnable until candidates have been selected and the evidence annotations have been reviewed. `source_name` must remain exactly as written by the adapter, otherwise event IDs will not match.
+The plan must retain an explicit `candidate_event_ids` field. If independent review finds no defensible causal candidate, leave it as an empty list (`[]`). The incident runner treats this as a deliberate abstention: it still builds the run artifacts, records `insufficient_evidence`, and skips LLM invocation. Do not add an arbitrary event merely to satisfy a non-empty candidate requirement. When candidates are selected, the normal reviewed-evidence workflow applies. `source_name` must remain exactly as written by the adapter, otherwise event IDs will not match.
 
 ## Ground truth protection
 

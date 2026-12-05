@@ -9,7 +9,12 @@ import pytest
 from scripts.smoke_blind_predictions import main, validate_prediction_inputs
 
 
-def _write_case(root: Path, *, source_name: str = "RCAEval:incident_001:normalized_logs.jsonl") -> Path:
+def _write_case(
+    root: Path,
+    *,
+    source_name: str = "RCAEval:incident_001:normalized_logs.jsonl",
+    candidate_event_ids: list[str] | None = None,
+) -> Path:
     spec_dir = root / "benchmarks" / "rcaeval"
     data_dir = root / "data" / "prepared"
     plan_dir = root / "data" / "review"
@@ -36,7 +41,7 @@ def _write_case(root: Path, *, source_name: str = "RCAEval:incident_001:normaliz
     plan_path = plan_dir / "incident_plan.blind.json"
     plan = {
         "incident_id": "incident_001",
-        "candidate_event_ids": ["evt_1"],
+        "candidate_event_ids": ["evt_1"] if candidate_event_ids is None else candidate_event_ids,
         "source_name": source_name,
     }
     plan_path.write_text(json.dumps(plan), encoding="utf-8")
@@ -100,3 +105,50 @@ def test_cli_defaults_to_preflight_and_does_not_run_provider(tmp_path: Path, mon
     assert exit_code == 0
     assert "PRE-FLIGHT ONLY" in output
     assert not (tmp_path / "predictions").exists()
+
+
+def test_preflight_accepts_explicit_empty_candidate_list(tmp_path: Path) -> None:
+    spec_path = _write_case(tmp_path, candidate_event_ids=[])
+    result = validate_prediction_inputs(spec_path)
+    assert result["case_results"][0]["candidate_count"] == 0
+    assert result["case_results"][0]["abstention_expected"] is True
+
+
+def test_cli_run_abstentions_writes_bundle_without_model_or_api_key(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    spec_path = _write_case(tmp_path, candidate_event_ids=[])
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("LLM_MODEL", raising=False)
+    output_dir = tmp_path / "predictions"
+
+    exit_code = main([
+        "--spec", str(spec_path),
+        "--out", str(output_dir),
+        "--run-abstentions",
+    ])
+
+    output = capsys.readouterr().out
+    assert exit_code == 0, output
+    assert "DETERMINISTIC ABSTENTION RUN" in output
+    assert "Cases successful: 1 | failed: 0 | abstained: 1" in output
+    assert (output_dir / "predictions.json").is_file()
+    assert (output_dir / "prediction_manifest.json").is_file()
+
+
+def test_cli_rejects_abstention_mode_if_any_case_has_candidates(
+    tmp_path: Path, capsys
+) -> None:
+    spec_path = _write_case(tmp_path, candidate_event_ids=["evt_1"])
+    output_dir = tmp_path / "predictions"
+
+    exit_code = main([
+        "--spec", str(spec_path),
+        "--out", str(output_dir),
+        "--run-abstentions",
+    ])
+
+    captured = capsys.readouterr()
+    assert exit_code == 2
+    assert "requires every case to have an empty" in captured.err
+    assert not output_dir.exists()

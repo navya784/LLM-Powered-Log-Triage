@@ -15,7 +15,8 @@ containing the input log.
 The runner does **not** infer evidence polarity from graph direction or temporal
 precedence. The incident plan must explicitly identify:
 
-- incident ID and candidate event IDs;
+- incident ID and an explicit `candidate_event_ids` list (which may be empty only
+  when independent review supports abstaining from candidate selection);
 - service dependencies using `(consumer_service, provider_service)` pairs;
 - temporal and dependency evidence annotations, each with source, target,
 candidate, polarity, score and reason;
@@ -26,6 +27,22 @@ A graph edge by itself is not an evidence claim. An annotation is checked agains
 the graph before it becomes an `EvidenceLink`. Candidate IDs must already exist
 in the ingested event set. Event IDs are deterministic only for the same source
 name, line number and raw line content.
+
+### Explicit abstention when no candidate is defensible
+
+An incident plan may contain `"candidate_event_ids": []` when independent review
+finds no defensible candidate. The field itself remains required: omitting it is
+not equivalent to an intentional abstention. Empty-candidate plans must not carry
+candidate-scoped temporal/dependency/manual annotations or candidate severity
+scores. Service dependency edges may remain as structural context.
+
+For an empty candidate plan, the runner still performs ingestion, graph and
+timeline construction and writes the normal audit artifacts. It emits
+`insufficient_evidence` hypothesis, verification and ranking statuses, records
+`llm_invoked: false`, and does not construct an LLM client or call a provider.
+This is a valid abstention outcome, not a failed run and not a root-cause label.
+Do not create an empty plan merely to avoid an inconvenient model result; use it
+only when the independently documented review supports abstaining.
 
 ## Files produced
 

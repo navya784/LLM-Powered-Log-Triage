@@ -19,9 +19,9 @@ Copy-Item `
   .\data\rcaeval_candidate_review\incident_001_redacted_v3_verified\incident_plan.blind.json
 ```
 
-Before running, manually complete `candidate_event_ids` and only those evidence annotations that have been independently reviewed. The pipeline requires at least one candidate event ID. Do not add benchmark root-cause labels, faulty-service names, or event ground-truth labels to this plan. Preserve the `source_name` supplied by the adapter exactly; event IDs depend on it. Do not infer causal polarity from time proximity or trace parent-child relationships alone.
+Before running, review `candidate_event_ids` and add only evidence annotations that have been independently justified. The field must be present, but it may remain an empty list (`[]`) when no causal candidate is defensible. An empty list is an explicit abstention, not a missing configuration; it causes the pipeline to emit `insufficient_evidence` and skip LLM invocation. Do not add benchmark root-cause labels, faulty-service names, or event ground-truth labels to this plan. Preserve the `source_name` supplied by the adapter exactly; event IDs depend on it. Do not infer causal polarity from time proximity or trace parent-child relationships alone.
 
-The current incident investigation has not established a confirmed root cause. Do not populate the plan with an assumed faulty service.
+The current incident investigation has not established a confirmed root cause. Do not populate the plan with an assumed faulty service. Empty-candidate plans may not contain candidate-scoped annotations or severity scores.
 
 ## Preflight (no provider calls)
 
@@ -32,11 +32,19 @@ python scripts/smoke_blind_predictions.py --help
 python scripts/smoke_blind_predictions.py
 ```
 
-The default command validates the prediction spec, local input paths, incident plan schema, adapter ground-truth flags, adapter hashes (when recorded), source-name parity, and candidate event IDs against the adjacent catalog. It does not call a model and does not create prediction artifacts.
+The default command validates the prediction spec, local input paths, incident plan schema, adapter ground-truth flags, adapter hashes (when recorded), source-name parity, and candidate event IDs against the adjacent catalog. It does not call a model and does not create prediction artifacts. An empty candidate list is shown as an expected abstention path.
+
+If every case has an empty candidate list and the review supports abstention, create a deterministic prediction bundle without an API key or model call:
+
+```powershell
+python scripts/smoke_blind_predictions.py --run-abstentions
+```
+
+This writes and verifies the normal prediction bundle. The case is recorded as `abstained_insufficient_evidence` with empty rankings; the service scorer counts an empty ranking as a miss and reports abstention count/rate separately. No model is recorded as requested, even if `LLM_MODEL` exists in the environment. This is not an LLM performance result. `--run-abstentions` is rejected if any case has candidate IDs.
 
 ## Intentional live prediction run
 
-Only after the preflight passes and the incident plan has been reviewed:
+For plans with one or more independently reviewed candidate IDs, use a live model only after the preflight passes and the incident plan has been reviewed:
 
 ```powershell
 $env:OPENAI_API_KEY = "<set-your-key-without-committing-it>"

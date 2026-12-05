@@ -198,6 +198,10 @@ def score_frozen_predictions(
         event_metrics["n_event_annotated_cases"] = event_annotated_cases
         event_metrics["scope_note"] = "Computed only for cases with independently sourced event-level annotations; service-only cases are excluded from this event-metric denominator."
 
+    abstained_cases = sum(
+        prediction_by_id[item].get("prediction_outcome") == "abstained_insufficient_evidence"
+        for item in benchmark_ids
+    )
     summary = {
         "schema_version": 1,
         "scorer_version": SCORER_VERSION,
@@ -211,6 +215,8 @@ def score_frozen_predictions(
         "n_cases": n_cases,
         "n_prediction_cases_successful": sum(prediction_by_id[item].get("status") == "completed" for item in benchmark_ids),
         "n_prediction_cases_failed": sum(prediction_by_id[item].get("status") == "failed" for item in benchmark_ids),
+        "n_prediction_cases_abstained": abstained_cases,
+        "prediction_abstention_rate": abstained_cases / n_cases,
         "service_ranking_metrics": service_metrics,
         "faulty_service_candidate_coverage": coverage,
         "event_ranking_metrics": event_metrics,
