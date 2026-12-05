@@ -160,3 +160,91 @@ def test_live_execution_requires_explicit_opt_in(tmp_path: Path, monkeypatch) ->
     with pytest.raises(ValueError, match="allow_live_api=True"):
         run_blind_predictions(spec_path, tmp_path / "predictions", model="fake-model")
     assert not (tmp_path / "predictions").exists()
+
+
+def test_zero_candidate_case_runs_deterministic_abstention_without_api(tmp_path: Path, monkeypatch) -> None:
+    """An explicit empty review plan can produce a frozen abstention without an API key."""
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    log_path = tmp_path / "incident.log"
+    log_path.write_text(
+        "2026-10-08 10:00:00 [ERROR] database: connection pool exhausted\n"
+        "2026-10-08 10:00:01 [ERROR] checkout: request timed out\n",
+        encoding="utf-8",
+    )
+    plan_path = tmp_path / "incident_plan.blind.json"
+    plan_path.write_text(
+        json.dumps({"incident_id": "incident-no-candidates", "candidate_event_ids": []}),
+        encoding="utf-8",
+    )
+    spec_path = tmp_path / "prediction_spec.json"
+    spec_path.write_text(
+        json.dumps({
+            "schema_version": 1,
+            "experiment_id": "abstention-only-test",
+            "dataset_name": "synthetic-fixture",
+            "dataset_version": "1",
+            "dataset_split": "test",
+            "cases": [{
+                "case_id": "case-abstain",
+                "log_path": "incident.log",
+                "plan_path": "incident_plan.blind.json",
+            }],
+        }),
+        encoding="utf-8",
+    )
+
+    result = run_blind_predictions(
+        spec_path,
+        tmp_path / "predictions",
+        model=None,
+        allow_live_api=False,
+    )
+
+    record = result["case_results"][0]
+    assert record["status"] == "completed"
+    assert record["prediction_outcome"] == "abstained_insufficient_evidence"
+    assert record["candidate_count"] == 0
+    assert record["ranked_event_ids"] == []
+    assert record["ranked_service_names"] == []
+    assert record["hypothesis_status"] == "insufficient_evidence"
+    assert record["verification_status"] == "insufficient_evidence"
+    assert record["ranking_status"] == "insufficient_evidence"
+    assert record["llm_invoked"] is False
+    assert result["predictions"]["n_cases_abstained"] == 1
+    assert result["manifest"]["execution_mode"] == "deterministic_abstention"
+    assert result["manifest"]["model_requested"] is None
+    assert result["manifest"]["ground_truth_accessed"] is False
+
+    frozen, manifest, _ = verify_prediction_bundle(
+        tmp_path / "predictions" / "predictions.json"
+    )
+    assert frozen["n_cases_successful"] == 1
+    assert frozen["n_cases_failed"] == 0
+    assert manifest["execution_mode"] == "deterministic_abstention"
+
+    benchmark_path = tmp_path / "service_benchmark.json"
+    benchmark_path.write_text(
+        json.dumps({
+            "schema_version": 1,
+            "benchmark_name": "synthetic-fixture",
+            "benchmark_version": "1",
+            "benchmark_split": "test",
+            "cases": [{
+                "case_id": "case-abstain",
+                "faulty_services": ["database"],
+                "ground_truth_source": "synthetic test fixture only",
+            }],
+        }),
+        encoding="utf-8",
+    )
+    scored = score_frozen_predictions(
+        tmp_path / "predictions" / "predictions.json",
+        benchmark_path,
+        tmp_path / "scoring",
+    )
+    assert scored["summary"]["service_ranking_metrics"]["top_1_accuracy"] == 0.0
+    assert scored["summary"]["service_ranking_metrics"]["top_3_accuracy"] == 0.0
+    assert scored["summary"]["service_ranking_metrics"]["mean_reciprocal_rank"] == 0.0
+    assert scored["summary"]["faulty_service_candidate_coverage"]["rate"] == 0.0
+    assert scored["summary"]["n_prediction_cases_abstained"] == 1
+    assert scored["summary"]["prediction_abstention_rate"] == 1.0

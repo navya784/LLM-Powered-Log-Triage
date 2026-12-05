@@ -19,7 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from src.pipeline.incident_runner import IncidentPlan, run_incident_pipeline
 from src.evaluation.prediction_artifacts import read_json as _read_json, sha256_file as _sha256, verify_prediction_bundle, write_json as _write_json
 
-PREDICTION_RUNNER_VERSION = "blind-rca-predictions-v1"
+PREDICTION_RUNNER_VERSION = "blind-rca-predictions-v2"
 _CASE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$")
 
 
@@ -157,22 +157,23 @@ def run_blind_predictions(
     spec_path: str | Path,
     output_dir: str | Path,
     *,
-    model: str,
+    model: str | None = None,
     pipeline_runner: Callable[..., Mapping[str, Any]] | None = None,
     allow_live_api: bool = False,
 ) -> dict[str, Any]:
     """Run predictions without loading or accepting benchmark labels.
 
-    For safety, a production OpenAI run requires ``allow_live_api=True``.
-    Offline tests should inject ``pipeline_runner``; this function itself never
-    contacts a provider when a runner is injected.
+    A production run with one or more candidate-bearing cases requires an
+    explicit ``allow_live_api=True``, a model ID, and ``OPENAI_API_KEY``.
+    If every plan explicitly has zero candidates, the pipeline can execute a
+    deterministic abstention without constructing an LLM client or calling a
+    provider. Offline tests may inject ``pipeline_runner``.
     """
-    if not isinstance(model, str) or not model.strip():
-        raise ValueError("model must be explicitly provided and non-blank")
-    if pipeline_runner is None and not allow_live_api:
-        raise ValueError("no pipeline_runner supplied; set allow_live_api=True only for an intentional live run")
-    if pipeline_runner is None and not os.getenv("OPENAI_API_KEY"):
-        raise ValueError("OPENAI_API_KEY is not set; configure it before an intentional live run")
+    if model is not None and (
+        not isinstance(model, str) or not model.strip() or model != model.strip()
+    ):
+        raise ValueError("model must be None or a non-blank string without surrounding whitespace")
+    model_name = model.strip() if isinstance(model, str) else None
 
     spec, base_dir, spec_sha256 = load_prediction_spec(spec_path)
     resolved_cases: list[tuple[PredictionCase, Path, dict[str, Any], Path]] = []
@@ -184,6 +185,17 @@ def run_blind_predictions(
             raise ValueError(f"plan for case {case.case_id} must be a JSON object")
         validated_plan = IncidentPlan.model_validate(plan_payload)
         resolved_cases.append((case, log_path, validated_plan.model_dump(mode="json"), plan_path))
+
+    has_candidate_cases = any(bool(plan.get("candidate_event_ids")) for _, _, plan, _ in resolved_cases)
+    if pipeline_runner is None and has_candidate_cases:
+        if not allow_live_api:
+            raise ValueError(
+                "candidate-bearing cases require allow_live_api=True for an intentional live run"
+            )
+        if not model_name:
+            raise ValueError("model must be explicitly provided for candidate-bearing live runs")
+        if not os.getenv("OPENAI_API_KEY"):
+            raise ValueError("OPENAI_API_KEY is not set; configure it before an intentional live run")
 
     output = Path(output_dir).resolve()
     if output.exists() and not output.is_dir():
@@ -207,22 +219,46 @@ def run_blind_predictions(
                 plan,
                 case_output,
                 llm_mode="openai",
-                model=model.strip(),
+                model=model_name,
             )
             if not isinstance(result, Mapping):
                 raise ValueError("pipeline runner must return a mapping")
             predicted = _extract_predictions(case_output, plan)
             run_manifest = result.get("run_manifest", {})
+            summary = result.get("summary", {})
+            if not isinstance(summary, Mapping):
+                summary = {}
+            if not isinstance(run_manifest, Mapping):
+                run_manifest = {}
+            llm_record = run_manifest.get("llm", {})
+            if not isinstance(llm_record, Mapping):
+                llm_record = {}
+            llm_invoked = summary.get("llm_invoked", llm_record.get("invoked"))
+            ranking_status = summary.get("ranking_status")
+            if ranking_status == "insufficient_evidence":
+                prediction_outcome = "abstained_insufficient_evidence"
+            elif predicted["ranked_event_ids"]:
+                prediction_outcome = "ranked"
+            else:
+                prediction_outcome = "completed_without_ranking"
             base_record.update(predicted)
             base_record.update({
                 "status": "completed",
-                "pipeline_run_manifest": run_manifest if isinstance(run_manifest, Mapping) else {},
+                "prediction_outcome": prediction_outcome,
+                "candidate_count": len(plan.get("candidate_event_ids", [])),
+                "hypothesis_status": summary.get("hypothesis_status"),
+                "verification_status": summary.get("verification_status"),
+                "ranking_status": ranking_status,
+                "llm_invoked": llm_invoked,
+                "pipeline_run_manifest": run_manifest,
                 "output_directory": case_output.relative_to(output).as_posix(),
             })
         except Exception as exc:
             # Do not persist provider exception text or potentially sensitive request data.
             base_record.update({
                 "status": "failed",
+                "prediction_outcome": "failed",
+                "candidate_count": len(plan.get("candidate_event_ids", [])),
                 "error_type": type(exc).__name__,
                 "ranked_event_ids": [],
                 "ranked_service_names": [],
@@ -246,11 +282,15 @@ def run_blind_predictions(
             "dataset_version": spec.dataset_version,
             "dataset_split": spec.dataset_split,
             "dataset_source": spec.dataset_source,
-            "model_requested": model.strip(),
+            "model_requested": model_name,
         },
         "n_cases_total": len(case_records),
         "n_cases_successful": sum(item["status"] == "completed" for item in case_records),
         "n_cases_failed": sum(item["status"] == "failed" for item in case_records),
+        "n_cases_abstained": sum(
+            item.get("prediction_outcome") == "abstained_insufficient_evidence"
+            for item in case_records
+        ),
         "cases": case_records,
     }
     predictions_path = output / "predictions.json"
@@ -266,7 +306,12 @@ def run_blind_predictions(
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "experiment_spec_sha256": spec_sha256,
         "experiment_id": spec.experiment_id,
-        "model_requested": model.strip(),
+        "model_requested": model_name,
+        "execution_mode": (
+            "injected_pipeline_runner"
+            if runner_injected
+            else ("live_llm" if has_candidate_cases else "deterministic_abstention")
+        ),
         "api_key_recorded": False,
         "ground_truth_accessed": False,
         "pipeline_runner_injected": runner_injected,

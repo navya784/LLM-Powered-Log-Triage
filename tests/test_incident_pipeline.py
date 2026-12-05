@@ -7,6 +7,7 @@ import pytest
 from pydantic import ValidationError
 
 from examples.demo_end_to_end_incident import build_demo_plan
+from src.pipeline.incident_runner import _write_json
 from src.pipeline import IncidentPipelineError, IncidentPlan, run_incident_pipeline
 
 
@@ -71,6 +72,68 @@ def test_end_to_end_pipeline_writes_traceable_artifacts(tmp_path: Path) -> None:
 def test_pipeline_requires_explicit_candidate_ids() -> None:
     with pytest.raises(ValidationError, match="candidate_event_ids"):
         IncidentPlan.model_validate({"incident_id": "x"})
+
+
+def test_incident_plan_accepts_explicit_empty_candidate_list() -> None:
+    plan = IncidentPlan.model_validate(
+        {"incident_id": "incident-no-candidates", "candidate_event_ids": []}
+    )
+    assert plan.candidate_event_ids == ()
+
+
+def test_empty_candidate_plan_rejects_candidate_scoped_annotations() -> None:
+    with pytest.raises(ValidationError, match="abstention plan"):
+        IncidentPlan.model_validate(
+            {
+                "incident_id": "incident-no-candidates",
+                "candidate_event_ids": [],
+                "manual_evidence_links": [{"candidate_event_id": "evt_1"}],
+            }
+        )
+
+
+class _FailIfCalledLLMClient:
+    model = "must-not-be-called"
+
+    def complete(self, **kwargs):
+        raise AssertionError("LLM client must not be invoked when no candidates are selected")
+
+
+def test_pipeline_abstains_without_candidates_and_skips_llm(tmp_path: Path) -> None:
+    input_path = _fixture_log(tmp_path)
+    output = tmp_path / "abstention-run"
+    plan = {
+        "incident_id": "incident-no-candidates",
+        "candidate_event_ids": [],
+        "dependency_edges": [["checkout", "database"]],
+    }
+
+    result = run_incident_pipeline(
+        input_path,
+        plan,
+        output,
+        llm_client=_FailIfCalledLLMClient(),
+    )
+
+    summary = result["summary"]
+    assert summary["n_candidates"] == 0
+    assert summary["n_hypotheses"] == 0
+    assert summary["hypothesis_status"] == "insufficient_evidence"
+    assert summary["verification_status"] == "insufficient_evidence"
+    assert summary["ranking_status"] == "insufficient_evidence"
+    assert summary["llm_client_mode"] == "not_invoked_no_candidates"
+    assert summary["llm_invoked"] is False
+
+    hypothesis_artifact = json.loads(
+        (output / "hypothesis_response.json").read_text(encoding="utf-8")
+    )
+    assert hypothesis_artifact["response"]["status"] == "insufficient_evidence"
+    assert hypothesis_artifact["generation_metadata"]["attempts"] == 0
+    assert hypothesis_artifact["client_mode"] == "not_invoked_no_candidates"
+
+    manifest = json.loads((output / "run_manifest.json").read_text(encoding="utf-8"))
+    assert manifest["llm"]["invoked"] is False
+    assert manifest["llm"]["client_mode"] == "not_invoked_no_candidates"
 
 
 def test_pipeline_rejects_candidate_missing_from_ingested_events(tmp_path: Path) -> None:
@@ -149,3 +212,60 @@ def test_pipeline_rejects_nonempty_output_directory_to_prevent_stale_artifacts(
 
     assert marker.read_text(encoding="utf-8") == "unrelated user data"
     assert not (output / "ingestion").exists()
+
+
+
+def test_write_json_matches_deterministic_pretty_json_and_uses_orjson(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import src.pipeline.incident_runner as incident_runner
+
+    target = tmp_path / "nested" / "artifact.json"
+    payload = {
+        "z": 1,
+        "a": {"unicode": "Bengaluru café", "values": [1, 2.0, True, None]},
+    }
+    expected = json.dumps(
+        payload,
+        ensure_ascii=False,
+        indent=2,
+        sort_keys=True,
+        allow_nan=False,
+    ) + "\n"
+    original_dumps = incident_runner.orjson.dumps
+    calls = []
+
+    def recording_dumps(value, *, option):
+        calls.append(option)
+        return original_dumps(value, option=option)
+
+    monkeypatch.setattr(incident_runner.orjson, "dumps", recording_dumps)
+    _write_json(target, payload)
+
+    assert calls
+    assert target.read_text(encoding="utf-8") == expected
+    assert not target.with_suffix(target.suffix + ".tmp").exists()
+
+
+def test_write_json_rejects_non_finite_numbers_and_preserves_existing_file(
+    tmp_path: Path,
+) -> None:
+    target = tmp_path / "artifact.json"
+    target.write_text('{"keep": true}\n', encoding="utf-8")
+
+    with pytest.raises(ValueError, match="Out of range float values"):
+        _write_json(target, {"nested": [{"bad": float("nan")}]})
+
+    assert target.read_text(encoding="utf-8") == '{"keep": true}\n'
+    assert not target.with_suffix(target.suffix + ".tmp").exists()
+
+
+def test_write_json_falls_back_for_python_integers_beyond_orjson_range(
+    tmp_path: Path,
+) -> None:
+    target = tmp_path / "large_integer.json"
+    payload = {"large_integer": 10**100}
+
+    _write_json(target, payload)
+
+    assert json.loads(target.read_text(encoding="utf-8")) == payload
