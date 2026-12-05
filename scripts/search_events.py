@@ -5,6 +5,8 @@ Example:
 
 No LLM provider is called. An optional SentenceTransformer model is local
 inference, but may be downloaded by sentence-transformers if it is not cached.
+Graph-expanded results can be capped, duplicate-collapsed, or filtered to
+heuristic error indicators without changing primary retrieval scores.
 """
 from __future__ import annotations
 
@@ -119,6 +121,28 @@ def main() -> int:
     parser.add_argument("--graph-top-k-per-service", type=int, default=3, help="maximum graph-expanded hits per related service")
     parser.add_argument("--graph-min-confidence", type=float, default=0.0, help="minimum configured edge confidence in [0, 1]")
     parser.add_argument("--graph-max-services", type=int, default=20, help="maximum related services expanded")
+    parser.add_argument(
+        "--graph-top-k",
+        type=int,
+        default=10,
+        help="maximum graph-expanded result rows after optional filtering/grouping (default: 10)",
+    )
+    parser.add_argument(
+        "--graph-error-only",
+        action="store_true",
+        help="keep only graph hits with an error-like severity or conservative error keyword; heuristic only",
+    )
+    parser.add_argument(
+        "--collapse-graph-duplicates",
+        action="store_true",
+        help="collapse exact repeated graph messages while retaining all member event IDs and dependency paths",
+    )
+    parser.add_argument(
+        "--graph-duplicate-window-seconds",
+        type=float,
+        default=2.0,
+        help="maximum time distance from the first graph duplicate in a group (default: 2 seconds)",
+    )
     args = parser.parse_args()
 
     if not args.events.is_file():
@@ -150,6 +174,12 @@ def main() -> int:
         parser.error("--graph-min-confidence must be between 0 and 1")
     if args.graph_max_services < 1:
         parser.error("--graph-max-services must be positive")
+    if args.graph_top_k < 1:
+        parser.error("--graph-top-k must be positive")
+    if not math.isfinite(args.graph_duplicate_window_seconds) or args.graph_duplicate_window_seconds < 0:
+        parser.error("--graph-duplicate-window-seconds must be a finite non-negative number")
+    if (args.graph_error_only or args.collapse_graph_duplicates) and args.dependency_graph is None:
+        parser.error("--graph-error-only and --collapse-graph-duplicates require --dependency-graph")
     if args.start_time and args.end_time:
         start = datetime.fromisoformat(args.start_time.replace("Z", "+00:00"))
         end = datetime.fromisoformat(args.end_time.replace("Z", "+00:00"))
@@ -206,7 +236,13 @@ def main() -> int:
             service_aliases=alias_map,
         )
         graph_search_ms = (time.perf_counter() - graph_started) * 1000.0
-        graph_payload = dependency_expansion_to_dict(expansion)
+        graph_payload = dependency_expansion_to_dict(
+            expansion,
+            max_hits=args.graph_top_k,
+            error_only=args.graph_error_only,
+            collapse_duplicates=args.collapse_graph_duplicates,
+            duplicate_window_seconds=args.graph_duplicate_window_seconds,
+        )
 
     if args.dependency_graph is not None:
         hits = hits[:retrieval_pool_size]
