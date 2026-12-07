@@ -1,0 +1,517 @@
+2024-03-01T10:00:00.647Z INFO api-gateway [trace=t197096]: User 91014 logged in successfully
+2024-03-01T10:00:03.789Z INFO order-service [trace=t552813]: POST /api/payments/33565 completed in 1585ms status=200
+2024-03-01T10:00:06.144Z INFO payment-service [trace=t900787]: Liveness probe OK for pod api-6f9c
+2024-03-01T10:00:09.188Z INFO order-service [trace=t965693]: Liveness probe OK for pod api-2f9c
+2024-03-01T10:00:12.115Z INFO api-gateway [trace=t334671]: Readiness probe succeeded
+2024-03-01T10:00:15.429Z INFO order-service [trace=t189132]: GET /api/orders/20931 completed in 2149ms status=200
+2024-03-01T10:00:18.867Z INFO api-gateway [trace=t776861]: Request 6183 served successfully in 15ms
+2024-03-01T10:00:21.481Z INFO payment-service [trace=t767199]: Readiness probe succeeded
+2024-03-01T10:00:24.849Z ERROR order-service [trace=t649911]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:00:28.130Z INFO api-gateway [trace=t110969]: Token refreshed for user 26126
+2024-03-01T10:00:31.261Z INFO order-service [trace=t775886]: Readiness probe succeeded
+2024-03-01T10:00:34.895Z INFO api-gateway [trace=t130703]: Health check passed
+2024-03-01T10:00:37.171Z INFO api-gateway [trace=t622516]: POST /api/payments/93360 completed in 1269ms status=200
+2024-03-01T10:00:40.952Z INFO api-gateway [trace=t799772]: Request 85825 served successfully in 1730ms
+2024-03-01T10:00:43.113Z INFO api-gateway [trace=t853225]: Session created for user 49525 from 10.0.65.9
+2024-03-01T10:00:45.579Z INFO api-gateway [trace=t875033]: Session created for user 48489 from 10.0.27.2
+2024-03-01T10:00:49.081Z INFO api-gateway [trace=t426857]: Readiness probe succeeded
+2024-03-01T10:00:51.616Z ERROR order-service [trace=t214303]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:00:55.364Z INFO order-service [trace=t797611]: Request 65980 served successfully in 777ms
+2024-03-01T10:00:58.163Z WARNING order-service [trace=t124776]: JVM heap usage at 52%
+2024-03-01T10:01:00.375Z INFO api-gateway [trace=t293047]: Request 19600 served successfully in 1711ms
+2024-03-01T10:01:04.095Z INFO api-gateway [trace=t273679]: POST /api/payments/59935 completed in 1296ms status=200
+2024-03-01T10:01:07.128Z INFO payment-service [trace=t882561]: Liveness probe OK for pod api-85f9c
+2024-03-01T10:01:09.411Z WARNING payment-service [trace=t979888]: GC pause 1287ms
+2024-03-01T10:01:13.063Z ERROR order-service [trace=t182042]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:01:15.628Z INFO api-gateway [trace=t688386]: Liveness probe OK for pod api-55f9c
+2024-03-01T10:01:19.846Z DEBUG cache [trace=t192023]: Cache hit for key user:50824
+2024-03-01T10:01:21.599Z ERROR order-service [trace=t302402]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:01:24.359Z ERROR order-service [trace=t360060]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:01:27.488Z INFO order-service [trace=t165619]: Readiness probe succeeded
+2024-03-01T10:01:30.600Z INFO order-service [trace=t480606]: Order 34687 created for customer 97
+2024-03-01T10:01:34.750Z WARNING payment-service [trace=t389019]: GC pause 188ms
+2024-03-01T10:01:36.897Z INFO api-gateway [trace=t125434]: Liveness probe OK for pod api-83f9c
+2024-03-01T10:01:40.960Z INFO order-service [trace=t914068]: GET /api/orders/15058 completed in 1956ms status=200
+2024-03-01T10:01:43.023Z INFO api-gateway [trace=t291825]: Session created for user 33905 from 10.0.65.34
+2024-03-01T10:01:46.514Z INFO api-gateway [trace=t736752]: User 97795 logged in successfully
+2024-03-01T10:01:49.866Z INFO order-service [trace=t636750]: Order 43965 created for customer 60
+2024-03-01T10:01:51.078Z WARNING order-service [trace=t781098]: JVM heap usage at 33%
+2024-03-01T10:01:54.155Z INFO api-gateway [trace=t547274]: Health check passed
+2024-03-01T10:01:58.146Z ERROR order-service [trace=t201106]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:02:00.627Z WARNING order-service [trace=t537089]: GC pause 1840ms
+2024-03-01T10:02:03.700Z INFO order-service [trace=t917627]: Order 82304 submitted total=972.99
+2024-03-01T10:02:07.159Z INFO order-service [trace=t366397]: Order 39506 submitted total=1154.99
+2024-03-01T10:02:09.137Z INFO api-gateway [trace=t357257]: Request 35122 served successfully in 825ms
+2024-03-01T10:02:13.889Z INFO order-service [trace=t167952]: Order 21096 created for customer 76
+2024-03-01T10:02:16.394Z INFO api-gateway [trace=t781197]: POST /api/payments/33984 completed in 1017ms status=200
+2024-03-01T10:02:18.121Z WARNING order-service [trace=t597824]: JVM heap usage at 6%
+2024-03-01T10:02:21.619Z INFO order-service [trace=t344205]: Health check passed
+2024-03-01T10:02:25.986Z ERROR order-service [trace=t178765]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:02:27.891Z WARNING payment-service [trace=t912644]: GC pause 738ms
+2024-03-01T10:02:30.771Z WARNING payment-service [trace=t328217]: Thread pool utilisation 83%
+2024-03-01T10:02:33.694Z INFO order-service [trace=t367296]: Order 49327 created for customer 20
+2024-03-01T10:02:36.710Z INFO order-service [trace=t528862]: Health check passed
+2024-03-01T10:02:39.234Z INFO api-gateway [trace=t313288]: Request 49733 served successfully in 768ms
+2024-03-01T10:02:42.436Z DEBUG cache [trace=t206312]: Cache hit for key user:65962
+2024-03-01T10:02:45.258Z INFO api-gateway [trace=t784781]: Session created for user 88035 from 10.0.21.164
+2024-03-01T10:02:48.795Z ERROR order-service [trace=t538142]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:02:51.993Z INFO api-gateway [trace=t119097]: User 41941 logged in successfully
+2024-03-01T10:02:54.898Z INFO order-service [trace=t313560]: Liveness probe OK for pod api-52f9c
+2024-03-01T10:02:57.555Z INFO api-gateway [trace=t525950]: User 57906 logged in successfully
+2024-03-01T10:03:01.638Z ERROR order-service [trace=t678339]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:03:04.100Z WARNING payment-service [trace=t873061]: JVM heap usage at 13%
+2024-03-01T10:03:06.830Z DEBUG cache [trace=t646474]: Cache entry sku:23503 evicted
+2024-03-01T10:03:10.365Z INFO order-service [trace=t416266]: Order 9794 created for customer 51
+2024-03-01T10:03:13.915Z INFO api-gateway [trace=t190486]: User 6701 logged in successfully
+2024-03-01T10:03:15.165Z INFO api-gateway [trace=t751221]: Token refreshed for user 82309
+2024-03-01T10:03:18.463Z INFO api-gateway [trace=t143738]: Session created for user 81573 from 10.0.62.47
+2024-03-01T10:03:21.024Z ERROR order-service [trace=t256727]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:03:25.178Z DEBUG cache [trace=t800340]: Cache hit for key user:96011
+2024-03-01T10:03:27.563Z INFO api-gateway [trace=t780555]: Session created for user 16431 from 10.0.78.117
+2024-03-01T10:03:30.837Z DEBUG cache [trace=t790846]: Cache miss for key sku:41397, loading from database
+2024-03-01T10:03:34.219Z DEBUG cache [trace=t103678]: Cache miss for key sku:59561, loading from database
+2024-03-01T10:03:37.906Z WARNING payment-service [trace=t977181]: Thread pool utilisation 32%
+2024-03-01T10:03:40.718Z INFO api-gateway [trace=t475993]: Health check passed
+2024-03-01T10:03:43.309Z WARNING order-service [trace=t142626]: GC pause 385ms
+2024-03-01T10:03:45.107Z ERROR order-service [trace=t156900]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:03:49.559Z ERROR order-service [trace=t743955]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:03:52.361Z INFO order-service [trace=t401865]: Readiness probe succeeded
+2024-03-01T10:03:54.784Z INFO order-service [trace=t740097]: Order 90932 created for customer 10
+2024-03-01T10:03:57.788Z INFO order-service [trace=t250546]: Order 21809 submitted total=1336.99
+2024-03-01T10:04:01.268Z INFO order-service [trace=t745782]: POST /api/payments/66826 completed in 1976ms status=200
+2024-03-01T10:04:03.381Z INFO api-gateway [trace=t290941]: Token refreshed for user 32116
+2024-03-01T10:04:06.881Z INFO order-service [trace=t276938]: POST /api/payments/22132 completed in 1149ms status=200
+2024-03-01T10:04:09.680Z INFO order-service [trace=t575045]: POST /api/payments/16083 completed in 2183ms status=200
+2024-03-01T10:04:12.204Z INFO api-gateway [trace=t364274]: Readiness probe succeeded
+2024-03-01T10:04:15.302Z INFO order-service [trace=t377614]: Request 83546 served successfully in 1624ms
+2024-03-01T10:04:19.897Z INFO order-service [trace=t901782]: Liveness probe OK for pod api-20f9c
+2024-03-01T10:04:21.051Z ERROR order-service [trace=t410780]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:04:24.415Z INFO order-service [trace=t868646]: Order 34246 confirmed
+2024-03-01T10:04:27.297Z DEBUG cache [trace=t745977]: Cache hit for key user:98926
+2024-03-01T10:04:31.910Z INFO api-gateway [trace=t238436]: Readiness probe succeeded
+2024-03-01T10:04:33.728Z INFO api-gateway [trace=t694669]: POST /api/payments/30787 completed in 196ms status=200
+2024-03-01T10:04:36.230Z INFO order-service [trace=t533311]: Order 40811 submitted total=445.99
+2024-03-01T10:04:40.986Z INFO order-service [trace=t754237]: Order 40472 confirmed
+2024-03-01T10:04:42.960Z DEBUG cache [trace=t841838]: Cache miss for key sku:21791, loading from database
+2024-03-01T10:04:45.171Z INFO api-gateway [trace=t797798]: GET /api/orders/60094 completed in 402ms status=200
+2024-03-01T10:04:49.499Z WARNING payment-service [trace=t723613]: GC pause 1092ms
+2024-03-01T10:04:51.529Z ERROR order-service [trace=t273119]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:04:55.384Z INFO order-service [trace=t294676]: Health check passed
+2024-03-01T10:04:57.046Z INFO payment-service [trace=t677684]: Health check passed
+2024-03-01T10:05:00.723Z WARNING payment-service [trace=t952891]: Thread pool utilisation 54%
+2024-03-01T10:05:04.086Z INFO order-service [trace=t756370]: Request 23890 served successfully in 2093ms
+2024-03-01T10:05:07.516Z DEBUG cache [trace=t493382]: Cache hit for key user:95936
+2024-03-01T10:05:10.957Z ERROR order-service [trace=t283911]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:05:12.182Z ERROR order-service [trace=t229254]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:05:15.522Z DEBUG cache [trace=t766753]: Cache miss for key sku:99258, loading from database
+2024-03-01T10:05:19.816Z DEBUG cache [trace=t409976]: Cache entry sku:90028 evicted
+2024-03-01T10:05:22.543Z INFO api-gateway [trace=t373016]: Readiness probe succeeded
+2024-03-01T10:05:25.083Z INFO order-service [trace=t301260]: Health check passed
+2024-03-01T10:05:27.659Z INFO api-gateway [trace=t595075]: Session created for user 44064 from 10.0.32.98
+2024-03-01T10:05:31.226Z ERROR order-service [trace=t927538]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:05:34.969Z ERROR order-service [trace=t251618]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:05:36.390Z INFO api-gateway [trace=t461615]: User 4526 logged in successfully
+2024-03-01T10:05:40.636Z WARNING order-service [trace=t826270]: JVM heap usage at 5%
+2024-03-01T10:05:43.606Z INFO api-gateway [trace=t168959]: Token refreshed for user 84083
+2024-03-01T10:05:46.035Z DEBUG cache [trace=t892484]: Cache entry sku:48632 evicted
+2024-03-01T10:05:49.462Z INFO api-gateway [trace=t217408]: Request 51311 served successfully in 448ms
+2024-03-01T10:05:52.580Z INFO order-service [trace=t600291]: Order 5512 created for customer 98
+2024-03-01T10:05:54.518Z WARNING order-service [trace=t408763]: JVM heap usage at 98%
+2024-03-01T10:05:58.210Z DEBUG cache [trace=t369171]: Cache miss for key sku:45107, loading from database
+2024-03-01T10:06:00.894Z WARNING payment-service [trace=t992733]: GC pause 1517ms
+2024-03-01T10:06:04.976Z DEBUG cache [trace=t643814]: Cache miss for key sku:82038, loading from database
+2024-03-01T10:06:06.161Z INFO api-gateway [trace=t849092]: GET /api/orders/46453 completed in 1930ms status=200
+2024-03-01T10:06:09.453Z INFO api-gateway [trace=t648987]: User 76306 logged in successfully
+2024-03-01T10:06:12.675Z INFO order-service [trace=t200337]: Order 38792 created for customer 2
+2024-03-01T10:06:16.248Z INFO order-service [trace=t972243]: Liveness probe OK for pod api-65f9c
+2024-03-01T10:06:19.680Z INFO order-service [trace=t833457]: Order 35154 confirmed
+2024-03-01T10:06:22.818Z DEBUG cache [trace=t614108]: Cache hit for key user:66315
+2024-03-01T10:06:25.599Z INFO order-service [trace=t199770]: Request 74564 served successfully in 438ms
+2024-03-01T10:06:28.669Z INFO api-gateway [trace=t490017]: POST /api/payments/52720 completed in 362ms status=200
+2024-03-01T10:06:31.819Z ERROR order-service [trace=t497730]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:06:34.422Z INFO api-gateway [trace=t465413]: Token refreshed for user 31615
+2024-03-01T10:06:36.956Z INFO api-gateway [trace=t794262]: Token refreshed for user 43816
+2024-03-01T10:06:39.867Z WARNING payment-service [trace=t822533]: Thread pool utilisation 23%
+2024-03-01T10:06:42.665Z ERROR order-service [trace=t773920]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:06:46.892Z WARNING payment-service [trace=t891396]: Thread pool utilisation 26%
+2024-03-01T10:06:48.791Z INFO order-service [trace=t858288]: Order 81914 confirmed
+2024-03-01T10:06:52.486Z INFO api-gateway [trace=t444011]: POST /api/payments/80022 completed in 2148ms status=200
+2024-03-01T10:06:55.449Z INFO api-gateway [trace=t304925]: User 34906 logged in successfully
+2024-03-01T10:06:58.986Z INFO order-service [trace=t556049]: POST /api/payments/20786 completed in 617ms status=200
+2024-03-01T10:07:00.302Z INFO order-service [trace=t394444]: Order 26715 submitted total=457.99
+2024-03-01T10:07:04.613Z INFO api-gateway [trace=t995827]: User 51900 logged in successfully
+2024-03-01T10:07:07.223Z INFO order-service [trace=t585783]: Liveness probe OK for pod api-66f9c
+2024-03-01T10:07:10.960Z WARNING payment-service [trace=t105785]: JVM heap usage at 79%
+2024-03-01T10:07:13.874Z INFO api-gateway [trace=t987088]: Token refreshed for user 32756
+2024-03-01T10:07:16.097Z INFO api-gateway [trace=t772702]: User 88542 logged in successfully
+2024-03-01T10:07:18.042Z ERROR order-service [trace=t539961]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:07:22.941Z WARNING payment-service [trace=t606193]: JVM heap usage at 34%
+2024-03-01T10:07:24.205Z WARNING order-service [trace=t786282]: GC pause 1686ms
+2024-03-01T10:07:28.867Z INFO order-service [trace=t139998]: Order 2393 submitted total=1602.99
+2024-03-01T10:07:31.973Z INFO api-gateway [trace=t644441]: Session created for user 72219 from 10.0.22.184
+2024-03-01T10:07:34.652Z INFO api-gateway [trace=t852139]: Session created for user 14249 from 10.0.60.139
+2024-03-01T10:07:36.055Z INFO api-gateway [trace=t647029]: Session created for user 68133 from 10.0.83.203
+2024-03-01T10:07:39.585Z INFO api-gateway [trace=t511558]: Session created for user 54785 from 10.0.28.176
+2024-03-01T10:07:43.527Z DEBUG cache [trace=t387684]: Cache entry sku:17042 evicted
+2024-03-01T10:07:45.518Z INFO order-service [trace=t540975]: Order 53387 submitted total=261.99
+2024-03-01T10:07:49.668Z INFO api-gateway [trace=t335329]: Request 92521 served successfully in 1452ms
+2024-03-01T10:07:52.820Z DEBUG cache [trace=t940420]: Cache miss for key sku:98186, loading from database
+2024-03-01T10:07:55.795Z WARNING order-service [trace=t948898]: GC pause 878ms
+2024-03-01T10:07:58.166Z INFO payment-service [trace=t336964]: Readiness probe succeeded
+2024-03-01T10:08:00.841Z INFO payment-service [trace=t781162]: Health check passed
+2024-03-01T10:05:00Z ERROR api-gateway [trace=tbad]: 
+2024-03-01T10:08:03.261Z INFO api-gateway [trace=t820845]: User 62525 logged in successfully
+2024-03-01T10:08:07.047Z INFO order-service [trace=t475366]: POST /api/payments/56850 completed in 771ms status=200
+2024-03-01T10:08:10.745Z ERROR order-service [trace=t549307]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:08:12.366Z INFO order-service [trace=t260173]: Request 84532 served successfully in 359ms
+2024-03-01T10:08:16.552Z INFO api-gateway [trace=t922123]: Session created for user 51477 from 10.0.12.212
+2024-03-01T10:08:18.344Z INFO order-service [trace=t789232]: Order 70553 created for customer 83
+2024-03-01T10:08:22.238Z INFO order-service [trace=t737744]: GET /api/orders/28492 completed in 304ms status=200
+2024-03-01T10:08:25.112Z DEBUG cache [trace=t463272]: Cache hit for key user:76823
+2024-03-01T10:08:28.364Z INFO payment-service [trace=t821447]: Health check passed
+2024-03-01T10:08:31.110Z ERROR order-service [trace=t306957]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:08:34.552Z INFO payment-service [trace=t980048]: Liveness probe OK for pod api-69f9c
+2024-03-01T10:08:36.113Z INFO api-gateway [trace=t539393]: Session created for user 88979 from 10.0.73.31
+2024-03-01T10:08:39.553Z ERROR order-service [trace=t607899]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:08:42.195Z INFO order-service [trace=t665751]: Order 19929 submitted total=2022.99
+2024-03-01T10:08:46.123Z ERROR order-service [trace=t797618]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:08:49.788Z INFO api-gateway [trace=t289287]: POST /api/payments/62048 completed in 1545ms status=200
+2024-03-01T10:08:51.886Z INFO api-gateway [trace=t815745]: Readiness probe succeeded
+2024-03-01T10:08:55.946Z INFO order-service [trace=t893952]: Readiness probe succeeded
+2024-03-01T10:08:58.024Z WARNING order-service [trace=t455054]: JVM heap usage at 93%
+2024-03-01T10:09:00.554Z INFO payment-service [trace=t681042]: Health check passed
+2024-03-01T10:09:04.066Z INFO order-service [trace=t680940]: Order 38244 created for customer 45
+2024-03-01T10:09:07.015Z INFO api-gateway [trace=t523341]: User 38899 logged in successfully
+2024-03-01T10:09:10.398Z DEBUG cache [trace=t786355]: Cache miss for key sku:67027, loading from database
+2024-03-01T10:09:13.845Z INFO api-gateway [trace=t233767]: Session created for user 16457 from 10.0.26.82
+2024-03-01T10:09:16.680Z INFO api-gateway [trace=t671894]: Token refreshed for user 84207
+2024-03-01T10:09:18.833Z INFO order-service [trace=t148650]: Order 7514 confirmed
+2024-03-01T10:09:21.884Z INFO order-service [trace=t746655]: GET /api/orders/63266 completed in 256ms status=200
+2024-03-01T10:09:25.342Z INFO order-service [trace=t141391]: Order 83157 created for customer 89
+2024-03-01T10:09:27.146Z WARNING order-service [trace=t206285]: Thread pool utilisation 82%
+2024-03-01T10:09:30.605Z INFO api-gateway [trace=t787569]: Request 24763 served successfully in 161ms
+2024-03-01T10:09:34.794Z INFO api-gateway [trace=t416712]: User 49348 logged in successfully
+2024-03-01T10:09:37.879Z WARNING payment-service [trace=t693842]: JVM heap usage at 42%
+2024-03-01T10:09:40.320Z INFO api-gateway [trace=t964819]: Token refreshed for user 76796
+2024-13-45T99:99:99Z ERROR api-gateway: impossible calendar date
+2024-03-01T10:09:42.506Z INFO api-gateway [trace=t568159]: User 56190 logged in successfully
+2024-03-01T10:09:46.935Z INFO api-gateway [trace=t598543]: User 2852 logged in successfully
+2024-03-01T10:09:49.493Z INFO order-service [trace=t322588]: POST /api/payments/72933 completed in 427ms status=200
+2024-03-01T10:09:51.796Z INFO order-service [trace=t816975]: Order 83168 created for customer 56
+2024-03-01T10:09:54.325Z WARNING order-service [trace=t235233]: Thread pool utilisation 29%
+2024-03-01T10:09:58.664Z INFO api-gateway [trace=t572673]: Session created for user 3330 from 10.0.94.146
+2024-03-01T10:10:01.412Z INFO payment-service [trace=t848213]: Readiness probe succeeded
+2024-03-01T10:10:03.807Z INFO order-service [trace=t582952]: Order 19979 confirmed
+2024-03-01T10:10:06.391Z DEBUG cache [trace=t163492]: Cache entry sku:34298 evicted
+2024-03-01T10:10:09.184Z DEBUG cache [trace=t864875]: Cache hit for key user:86288
+2024-03-01T10:10:12.038Z INFO order-service [trace=t485420]: Readiness probe succeeded
+2024-03-01T10:10:15.917Z WARNING order-service [trace=t251945]: Thread pool utilisation 62%
+2024-03-01T10:10:18.036Z DEBUG cache [trace=t600131]: Cache hit for key user:48613
+2024-03-01T10:10:22.034Z DEBUG cache [trace=t406591]: Cache miss for key sku:60343, loading from database
+2024-03-01T10:10:25.024Z INFO api-gateway [trace=t971669]: POST /api/payments/8947 completed in 2467ms status=200
+2024-03-01T10:10:27.225Z ERROR order-service [trace=t494974]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:10:30.457Z INFO api-gateway [trace=t946705]: POST /api/payments/90760 completed in 1550ms status=200
+2024-03-01T10:10:33.168Z DEBUG cache [trace=t543023]: Cache miss for key sku:38133, loading from database
+2024-03-01T10:10:36.079Z ERROR order-service [trace=t951184]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:10:39.363Z ERROR order-service [trace=t463701]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:10:42.259Z INFO order-service [trace=t310166]: Order 12149 confirmed
+2024-03-01T10:10:46.699Z WARNING payment-service [trace=t587926]: Thread pool utilisation 79%
+2024-03-01T10:10:49.637Z DEBUG cache [trace=t930120]: Cache entry sku:28077 evicted
+2024-03-01T10:10:51.811Z INFO order-service [trace=t909675]: Liveness probe OK for pod api-13f9c
+2024-03-01T10:10:55.838Z INFO order-service [trace=t973807]: Health check passed
+2024-03-01T10:10:57.989Z DEBUG cache [trace=t298339]: Cache entry sku:43073 evicted
+2024-03-01T10:11:00.178Z INFO order-service [trace=t480450]: GET /api/orders/26206 completed in 387ms status=200
+2024-03-01T10:11:04.599Z INFO api-gateway [trace=t358269]: Token refreshed for user 74981
+2024-03-01T10:11:06.850Z INFO order-service [trace=t925593]: GET /api/orders/65653 completed in 1542ms status=200
+2024-03-01T10:11:09.537Z INFO order-service [trace=t394175]: GET /api/orders/21467 completed in 1303ms status=200
+2024-03-01T10:11:13.268Z ERROR order-service [trace=t715211]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:11:15.521Z INFO api-gateway [trace=t568568]: Readiness probe succeeded
+2024-03-01T10:11:19.712Z INFO api-gateway [trace=t455302]: Request 80786 served successfully in 546ms
+2024-03-01T10:11:21.528Z INFO api-gateway [trace=t136501]: GET /api/orders/24689 completed in 1559ms status=200
+2024-03-01T10:11:24.907Z DEBUG cache [trace=t727119]: Cache entry sku:49448 evicted
+2024-03-01T10:11:28.988Z INFO order-service [trace=t369687]: Order 53087 confirmed
+2024-03-01T10:11:31.853Z DEBUG cache [trace=t291543]: Cache miss for key sku:74987, loading from database
+2024-03-01T10:11:34.243Z INFO api-gateway [trace=t280485]: POST /api/payments/21935 completed in 1529ms status=200
+2024-03-01T10:11:37.053Z INFO api-gateway [trace=t977886]: User 34536 logged in successfully
+2024-03-01T10:11:40.876Z INFO api-gateway [trace=t158476]: User 34803 logged in successfully
+2024-03-01T10:11:42.523Z INFO api-gateway [trace=t809769]: User 19978 logged in successfully
+2024-03-01T10:11:45.403Z DEBUG cache [trace=t593591]: Cache entry sku:40163 evicted
+2024-03-01T10:11:49.257Z INFO order-service [trace=t604693]: Liveness probe OK for pod api-51f9c
+2024-03-01T10:11:52.518Z DEBUG cache [trace=t810559]: Cache miss for key sku:23095, loading from database
+2024-03-01T10:11:54.891Z WARNING order-service [trace=t181565]: JVM heap usage at 6%
+2024-03-01T10:11:57.355Z DEBUG cache [trace=t503784]: Cache entry sku:49902 evicted
+2024-03-01T10:12:01.607Z DEBUG cache [trace=t438234]: Cache hit for key user:83361
+2024-03-01T10:12:03.073Z INFO api-gateway [trace=t448105]: GET /api/orders/63591 completed in 483ms status=200
+@@@ corrupted line without any structure
+2024-03-01T10:12:07.466Z INFO order-service [trace=t680254]: Health check passed
+2024-03-01T10:12:10.956Z INFO order-service [trace=t358743]: Health check passed
+2024-03-01T10:12:12.949Z INFO order-service [trace=t450757]: Order 4331 created for customer 75
+2024-03-01T10:12:15.212Z ERROR order-service [trace=t605871]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:12:19.300Z WARNING order-service [trace=t687142]: JVM heap usage at 9%
+2024-03-01T10:12:21.990Z ERROR order-service [trace=t481975]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:12:25.777Z INFO order-service [trace=t403487]: Liveness probe OK for pod api-32f9c
+2024-03-01T10:12:27.615Z INFO api-gateway [trace=t770888]: Session created for user 22259 from 10.0.94.76
+2024-03-01T10:12:31.964Z DEBUG cache [trace=t564527]: Cache hit for key user:58948
+2024-03-01T10:12:33.397Z WARNING payment-service [trace=t142517]: JVM heap usage at 25%
+2024-03-01T10:12:37.457Z INFO api-gateway [trace=t984339]: Session created for user 29608 from 10.0.75.47
+2024-03-01T10:12:39.809Z DEBUG cache [trace=t729829]: Cache hit for key user:69374
+2024-03-01T10:12:43.963Z ERROR order-service [trace=t316040]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:12:45.259Z INFO api-gateway [trace=t110523]: GET /api/orders/81272 completed in 797ms status=200
+2024-03-01T10:12:49.250Z DEBUG cache [trace=t643643]: Cache hit for key user:91733
+2024-03-01T10:12:51.861Z INFO order-service [trace=t194717]: POST /api/payments/44937 completed in 1164ms status=200
+2024-03-01T10:12:54.168Z ERROR order-service [trace=t360403]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:12:57.761Z INFO payment-service [trace=t489195]: Health check passed
+2024-03-01T10:13:01.341Z DEBUG cache [trace=t640672]: Cache entry sku:78974 evicted
+2024-03-01T10:13:04.197Z WARNING payment-service [trace=t916971]: JVM heap usage at 93%
+2024-03-01T10:13:06.586Z INFO order-service [trace=t405703]: Order 50989 confirmed
+2024-03-01T10:13:09.370Z DEBUG cache [trace=t656280]: Cache hit for key user:96806
+2024-03-01T10:13:12.891Z DEBUG cache [trace=t334565]: Cache entry sku:18612 evicted
+2024-03-01T10:13:15.728Z DEBUG cache [trace=t682337]: Cache entry sku:24906 evicted
+2024-03-01T10:13:19.945Z INFO api-gateway [trace=t374118]: Health check passed
+2024-03-01T10:13:21.647Z INFO api-gateway [trace=t836777]: GET /api/orders/79564 completed in 2371ms status=200
+2024-03-01T10:13:25.931Z DEBUG cache [trace=t147364]: Cache miss for key sku:14482, loading from database
+2024-03-01T10:13:27.435Z INFO api-gateway [trace=t215385]: Session created for user 17128 from 10.0.65.150
+2024-03-01T10:13:30.002Z INFO order-service [trace=t338061]: Order 16930 created for customer 19
+2024-03-01T10:13:33.167Z DEBUG cache [trace=t272305]: Cache hit for key user:88657
+2024-03-01T10:13:37.005Z INFO api-gateway [trace=t514851]: User 84229 logged in successfully
+2024-03-01T10:13:39.496Z ERROR order-service [trace=t850286]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:13:42.009Z DEBUG cache [trace=t440661]: Cache miss for key sku:74980, loading from database
+2024-03-01T10:13:46.634Z INFO api-gateway [trace=t795330]: Token refreshed for user 20218
+2024-03-01T10:13:48.799Z INFO api-gateway [trace=t172628]: Request 2514 served successfully in 1502ms
+2024-03-01T10:13:51.787Z DEBUG cache [trace=t336431]: Cache miss for key sku:57759, loading from database
+2024-03-01T10:13:54.608Z INFO api-gateway [trace=t948579]: User 56145 logged in successfully
+2024-03-01T10:13:57.168Z INFO order-service [trace=t758767]: Health check passed
+2024-03-01T10:14:01.706Z INFO api-gateway [trace=t554758]: Token refreshed for user 5689
+2024-03-01T10:14:04.315Z WARNING payment-service [trace=t778974]: JVM heap usage at 16%
+2024-03-01T10:14:07.568Z INFO payment-service [trace=t381449]: Health check passed
+2024-03-01T10:14:09.779Z DEBUG cache [trace=t561349]: Cache hit for key user:62134
+2024-03-01T10:14:13.441Z INFO order-service [trace=t705390]: Order 68060 created for customer 39
+2024-03-01T10:14:15.298Z WARNING payment-service [trace=t980538]: GC pause 1006ms
+2024-03-01T10:14:19.237Z INFO api-gateway [trace=t310964]: Session created for user 80947 from 10.0.30.167
+2024-03-01T10:14:21.087Z ERROR order-service [trace=t591746]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:14:25.430Z INFO api-gateway [trace=t637342]: Liveness probe OK for pod api-44f9c
+2024-03-01T10:14:28.254Z WARNING payment-service [trace=t270178]: Thread pool utilisation 52%
+2024-03-01T10:14:31.402Z INFO order-service [trace=t398655]: Health check passed
+2024-03-01T10:14:33.278Z INFO payment-service [trace=t170043]: Health check passed
+2024-03-01T10:14:37.505Z INFO payment-service [trace=t506729]: Readiness probe succeeded
+2024-03-01T10:14:40.669Z ERROR order-service [trace=t536995]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:14:42.032Z WARNING order-service [trace=t746233]: GC pause 1453ms
+2024-03-01T10:14:46.168Z WARNING payment-service [trace=t381734]: Thread pool utilisation 14%
+2024-03-01T10:14:49.365Z WARNING order-service [trace=t104533]: Thread pool utilisation 54%
+2024-03-01T10:14:52.285Z INFO order-service [trace=t699742]: POST /api/payments/73082 completed in 2409ms status=200
+2024-03-01T10:14:54.062Z INFO api-gateway [trace=t497999]: User 55776 logged in successfully
+2024-03-01T10:14:58.274Z INFO order-service [trace=t407147]: POST /api/payments/91786 completed in 1885ms status=200
+2024-03-01T10:15:00.753Z INFO order-service [trace=t779688]: Order 52207 submitted total=2164.99
+2024-03-01T10:15:04.117Z WARNING payment-service [trace=t293159]: GC pause 2056ms
+2024-03-01T10:15:06.037Z INFO order-service [trace=t709833]: Readiness probe succeeded
+2024-03-01T10:15:10.361Z INFO order-service [trace=t441645]: Order 12525 created for customer 43
+2024-03-01T10:15:12.527Z INFO order-service [trace=t692376]: Order 56895 created for customer 5
+2024-03-01T10:15:16.595Z WARNING payment-service [trace=t642583]: GC pause 2207ms
+2024-03-01T10:15:19.865Z INFO order-service [trace=t142689]: Readiness probe succeeded
+2024-03-01T10:15:21.183Z INFO api-gateway [trace=t809337]: Readiness probe succeeded
+2024-03-01T10:15:24.132Z WARNING payment-service [trace=t625240]: JVM heap usage at 14%
+2024-03-01T10:15:27.947Z ERROR order-service [trace=t541686]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:15:30.148Z DEBUG cache [trace=t825172]: Cache miss for key sku:53643, loading from database
+2024-03-01T10:15:33.469Z ERROR order-service [trace=t966154]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:15:36.410Z WARNING payment-service [trace=t823399]: GC pause 729ms
+2024-03-01T10:15:40.299Z INFO order-service [trace=t955808]: Order 67699 submitted total=1733.99
+2024-03-01T10:15:42.987Z INFO order-service [trace=t163092]: Order 28236 confirmed
+2024-03-01T10:15:45.153Z WARNING order-service [trace=t825341]: Thread pool utilisation 15%
+2024-03-01T10:15:48.574Z INFO api-gateway [trace=t419245]: POST /api/payments/2406 completed in 21ms status=200
+2024-03-01T10:15:52.233Z WARNING order-service [trace=t306202]: GC pause 2411ms
+2024-03-01T10:15:54.396Z INFO payment-service [trace=t657306]: Health check passed
+2024-03-01T10:15:57.294Z DEBUG cache [trace=t252414]: Cache entry sku:19837 evicted
+2024-03-01T10:16:01.303Z WARNING order-service [trace=t179828]: JVM heap usage at 15%
+2024-03-01T10:16:03.608Z INFO order-service [trace=t945781]: Health check passed
+2024-03-01T10:16:06.266Z INFO order-service [trace=t250918]: Order 86209 created for customer 89
+2024-03-01T10:16:09.121Z DEBUG cache [trace=t379560]: Cache entry sku:32229 evicted
+2024-03-01T10:16:13.945Z INFO api-gateway [trace=t571689]: Request 14035 served successfully in 2394ms
+2024-03-01T10:16:16.384Z WARNING payment-service [trace=t710965]: Thread pool utilisation 8%
+2024-03-01T10:16:18.979Z WARNING order-service [trace=t333727]: JVM heap usage at 81%
+2024-03-01T10:16:22.033Z INFO order-service [trace=t955531]: Order 21893 created for customer 24
+2024-03-01T10:16:24.931Z ERROR order-service [trace=t170806]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:16:27.237Z INFO payment-service [trace=t332152]: Health check passed
+2024-03-01T10:16:30.398Z INFO api-gateway [trace=t931265]: POST /api/payments/41521 completed in 1642ms status=200
+2024-03-01T10:16:34.872Z INFO order-service [trace=t295614]: GET /api/orders/12464 completed in 720ms status=200
+2024-03-01T10:16:36.579Z INFO api-gateway [trace=t451288]: GET /api/orders/39102 completed in 1632ms status=200
+2024-03-01T10:16:40.639Z INFO order-service [trace=t229278]: Order 51541 confirmed
+2024-03-01T10:16:43.987Z INFO order-service [trace=t589699]: Order 47038 submitted total=2278.99
+2024-03-01T10:16:45.419Z INFO api-gateway [trace=t796542]: Session created for user 46151 from 10.0.57.9
+2024-03-01T10:16:48.149Z INFO api-gateway [trace=t197130]: GET /api/orders/45750 completed in 648ms status=200
+2024-03-01T10:16:51.283Z INFO order-service [trace=t589740]: Health check passed
+2024-03-01T10:16:54.523Z DEBUG cache [trace=t495201]: Cache hit for key user:21869
+2024-03-01T10:16:57.265Z ERROR order-service [trace=t574682]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:17:01.263Z DEBUG cache [trace=t716105]: Cache entry sku:18163 evicted
+2024-03-01T10:17:04.773Z WARNING order-service [trace=t231613]: GC pause 1018ms
+2024-03-01T10:17:06.730Z INFO order-service [trace=t871687]: Order 89847 created for customer 13
+2024-03-01T10:17:10.795Z INFO order-service [trace=t508876]: Order 4763 submitted total=2335.99
+2024-03-01T10:17:12.788Z INFO api-gateway [trace=t794942]: Token refreshed for user 12277
+2024-03-01T10:17:15.007Z INFO order-service [trace=t302190]: Order 9923 created for customer 48
+2024-03-01T10:17:19.363Z INFO order-service [trace=t232259]: Order 95203 created for customer 13
+2024-03-01T10:17:21.603Z INFO api-gateway [trace=t912643]: Token refreshed for user 53294
+2024-03-01T10:17:24.832Z INFO order-service [trace=t484388]: Order 83394 confirmed
+2024-03-01T10:17:27.632Z ERROR order-service [trace=t360488]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:17:30.662Z DEBUG cache [trace=t384046]: Cache miss for key sku:47152, loading from database
+2024-03-01T10:17:34.501Z ERROR order-service [trace=t551624]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:17:36.796Z INFO api-gateway [trace=t679175]: User 40724 logged in successfully
+2024-03-01T10:17:40.426Z WARNING order-service [trace=t697861]: GC pause 745ms
+2024-03-01T10:17:42.579Z DEBUG cache [trace=t802686]: Cache miss for key sku:94930, loading from database
+2024-03-01T10:17:45.129Z INFO order-service [trace=t145046]: Order 76402 confirmed
+2024-03-01T10:17:49.997Z INFO api-gateway [trace=t138934]: Readiness probe succeeded
+2024-03-01T10:17:51.152Z INFO order-service [trace=t537503]: Order 28543 submitted total=1425.99
+2024-03-01T10:17:55.511Z ERROR order-service [trace=t465991]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:17:57.096Z INFO order-service [trace=t633366]: POST /api/payments/59006 completed in 1403ms status=200
+2024-03-01T10:18:00.103Z WARNING order-service [trace=t613288]: JVM heap usage at 56%
+2024-03-01T10:18:03.571Z INFO api-gateway [trace=t918791]: User 6726 logged in successfully
+2024-03-01T10:18:06.498Z DEBUG cache [trace=t276214]: Cache entry sku:31933 evicted
+2024-03-01T10:18:09.872Z DEBUG cache [trace=t243854]: Cache miss for key sku:46512, loading from database
+2024-03-01T10:18:12.379Z DEBUG cache [trace=t839897]: Cache hit for key user:90945
+2024-03-01T10:18:16.570Z INFO order-service [trace=t772042]: Order 1770 created for customer 90
+2024-03-01T10:18:19.768Z ERROR order-service [trace=t716094]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:18:22.523Z INFO order-service [trace=t674892]: Order 32558 confirmed
+2024-03-01T10:18:25.826Z INFO order-service [trace=t971545]: Liveness probe OK for pod api-78f9c
+2024-03-01T10:18:28.098Z WARNING payment-service [trace=t316460]: JVM heap usage at 3%
+2024-03-01T10:18:30.161Z WARNING order-service [trace=t835705]: JVM heap usage at 40%
+2024-03-01T10:18:33.821Z INFO order-service [trace=t591425]: Liveness probe OK for pod api-22f9c
+2024-03-01T10:18:37.505Z WARNING order-service [trace=t147794]: Thread pool utilisation 23%
+2024-03-01T10:18:40.738Z INFO order-service [trace=t874895]: Order 62408 created for customer 12
+2024-03-01T10:18:42.097Z INFO order-service [trace=t612065]: Readiness probe succeeded
+2024-03-01T10:18:45.254Z INFO order-service [trace=t775814]: Order 72181 created for customer 3
+2024-03-01T10:18:48.829Z DEBUG cache [trace=t245387]: Cache miss for key sku:83279, loading from database
+2024-03-01T10:18:51.595Z WARNING order-service [trace=t410709]: Thread pool utilisation 52%
+2024-03-01T10:18:55.477Z WARNING order-service [trace=t922730]: GC pause 2162ms
+2024-03-01T10:18:57.520Z WARNING payment-service [trace=t435707]: Thread pool utilisation 50%
+2024-03-01T10:19:00.477Z INFO order-service [trace=t978518]: Order 49303 created for customer 72
+2024-03-01T10:19:04.114Z INFO order-service [trace=t153002]: Order 32375 submitted total=246.99
+2024-03-01T10:19:06.239Z WARNING order-service [trace=t414124]: JVM heap usage at 65%
+2024-03-01T10:19:09.323Z INFO api-gateway [trace=t271586]: Token refreshed for user 77168
+2024-03-01T10:19:13.001Z ERROR order-service [trace=t602688]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:19:15.994Z INFO api-gateway [trace=t250116]: User 29609 logged in successfully
+2024-03-01T10:19:18.905Z DEBUG cache [trace=t455119]: Cache miss for key sku:10436, loading from database
+2024-03-01T10:19:22.992Z INFO order-service [trace=t859957]: Order 58500 created for customer 87
+2024-03-01T10:19:24.854Z INFO payment-service [trace=t808062]: Health check passed
+2024-03-01T10:19:27.384Z INFO order-service [trace=t641883]: POST /api/payments/75385 completed in 810ms status=200
+2024-03-01T10:19:30.349Z INFO api-gateway [trace=t520863]: Liveness probe OK for pod api-82f9c
+2024-03-01T10:19:33.182Z INFO api-gateway [trace=t738738]: Token refreshed for user 82247
+2024-03-01T10:19:36.736Z ERROR order-service [trace=t604084]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:19:40.139Z INFO order-service [trace=t656168]: Request 85850 served successfully in 570ms
+2024-03-01T10:19:43.499Z INFO order-service [trace=t824942]: Order 4649 confirmed
+2024-03-01T10:19:45.765Z WARNING payment-service [trace=t477488]: JVM heap usage at 49%
+2024-03-01T10:19:49.048Z INFO order-service [trace=t219803]: Order 32488 confirmed
+2024-03-01T10:19:51.540Z ERROR order-service [trace=t332007]: Unhandled exception in checkout handler: NullPointerException
+	at com.shop.Checkout.run(Checkout.java:88)
+	at com.shop.Server.handle(Server.java:41)
+2024-03-01T10:19:54.124Z DEBUG cache [trace=t843543]: Cache miss for key sku:86154, loading from database
+2024-03-01T10:19:58.148Z DEBUG cache [trace=t871318]: Cache miss for key sku:30752, loading from database
+2024-03-01T10:20:00.000Z WARNING db-primary [trace=t812500]: Write-ahead log flush delayed 2331ms
+2024-03-01T10:20:02.000Z WARNING db-primary [trace=t757032]: Disk I/O latency 560ms exceeds threshold 200ms
+2024-03-01T10:20:04.000Z WARNING db-primary [trace=t670739]: Write-ahead log flush delayed 428ms
+2024-03-01T10:20:06.000Z WARNING db-primary [trace=t243447]: Disk I/O latency 2316ms exceeds threshold 200ms
+2024-03-01T10:20:09.000Z WARNING db-primary [trace=t490434]: Replica replica-61 lagging by 245ms
+2024-03-01T10:20:10.000Z ERROR db-primary [trace=t226392]: Connection pool exhausted: 29 active connections, max 29
+2024-03-01T10:20:12.000Z ERROR payment-service [trace=t690305]: Database connection timeout after 1754ms
+2024-03-01T10:20:13.000Z ERROR payment-service [trace=t943170]: Payment 96448 failed: upstream database unavailable
+2024-03-01T10:20:13.000Z ERROR payment-service [trace=t491134]: Database connection timeout after 57ms
+2024-03-01T10:20:14.000Z ERROR payment-service [trace=t204485]: Charge request 95605 aborted, dependency error
+2024-03-01T10:20:14.000Z ERROR payment-service [trace=t808017]: Unable to connect to database db-primary after 3 retries
+2024-03-01T10:20:15.000Z ERROR payment-service [trace=t122317]: Payment 34371 failed: upstream database unavailable
+2024-03-01T10:20:15.000Z ERROR payment-service [trace=t177337]: Database connection timeout after 475ms
+2024-03-01T10:20:16.000Z ERROR payment-service [trace=t820542]: Charge request 25283 aborted, dependency error
+2024-03-01T10:20:16.000Z ERROR payment-service [trace=t664588]: Database connection timeout after 600ms
+2024-03-01T10:20:17.000Z ERROR payment-service [trace=t610835]: Charge request 59207 aborted, dependency error
+2024-03-01T10:20:20.000Z ERROR api-gateway [trace=t983906]: 504 Gateway Timeout for POST /api/checkout request 5147
+2024-03-01T10:20:22.000Z ERROR api-gateway [trace=t478465]: 504 Gateway Timeout for POST /api/checkout request 21746
+2024-03-01T10:20:24.000Z ERROR api-gateway [trace=t717845]: 504 Gateway Timeout for POST /api/checkout request 70240
+2024-03-01T10:20:26.000Z ERROR api-gateway [trace=t447465]: Upstream timeout after 30000ms calling payment-service

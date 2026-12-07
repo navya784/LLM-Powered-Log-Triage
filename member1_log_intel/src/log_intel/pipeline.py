@@ -1,0 +1,227 @@
+"""End-to-end Member 1 pipeline: raw logs -> events -> templates -> embeddings -> clusters."""
+from __future__ import annotations
+
+import json
+import os
+from collections import Counter
+from typing import Any, Dict, List, Optional
+
+import numpy as np
+
+from . import manifest as mf
+from .clustering import cluster_embeddings, summarize_clusters
+from .config import ConfigError, PipelineConfig
+from .embeddings import EmbeddingError, make_embedder
+from .evaluation import attach_labels, evaluate_grouping, load_labels
+from .parsers import ParseConfig, mark_duplicates, parse_file
+from .schema import SCHEMA_VERSION
+from .splits import split_events
+from .templates import build_template_table
+
+EXIT_OK, EXIT_EMPTY = 0, 2
+
+
+def _dumps(obj: Any) -> str:
+    return json.dumps(obj, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def write_jsonl(path: str, rows: List[Dict[str, Any]]) -> None:
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        for r in rows:
+            fh.write(_dumps(r) + "\n")
+
+
+def write_json(path: str, obj: Any) -> None:
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        json.dump(obj, fh, ensure_ascii=False, sort_keys=True, indent=2)
+        fh.write("\n")
+
+
+def read_jsonl(path: str) -> List[Dict[str, Any]]:
+    with open(path, encoding="utf-8") as fh:
+        return [json.loads(line) for line in fh if line.strip()]
+
+
+def _dataset_card(cfg: PipelineConfig, report: Dict[str, Any], inputs: List[Dict[str, Any]]) -> str:
+    c = report["counts"]
+    lines = [
+        f"# Dataset card - {cfg.input.dataset}", "",
+        "_Auto-generated numbers; fields marked **TODO** must be filled in by a human._", "",
+        "| Field | Value |", "|---|---|",
+        "| Source URL / citation | **TODO** |", "| License | **TODO** |",
+        f"| Files | {', '.join(i['source_file'] for i in inputs)} |",
+        f"| Format | {report['formats']} |",
+        f"| Physical lines | {c['total_lines']} |", f"| Parsed events | {c['events']} |",
+        f"| Parse failures | {c['parse_failures']} ({report['failure_rate']:.2%}) |",
+        f"| Distinct templates | {c['templates']} |",
+        f"| Timestamp statuses | {report['timestamp_status_counts']} |",
+        f"| Naive timestamp policy | {cfg.parsing.naive_timestamp_policy} (tz={cfg.parsing.default_timezone}) |",
+        "| Ground-truth labels | " + (f"{cfg.labels.path} (column {cfg.labels.label_column})" if cfg.labels.path else "none") + " |",
+        "| Label meaning (anomaly vs root cause vs template id) | **TODO** |",
+        "| Incident count / root-cause labels | **TODO** (0 unless the dataset really provides them) |",
+        "| Splits | " + (f"{cfg.splits.mode}/{cfg.splits.key}, ratios {cfg.splits.ratios}, seed {cfg.seed}" if cfg.splits.enabled else "not generated") + " |",
+        "", "## Known limitations", "- **TODO** (representativeness, label quality, synthetic vs real, time range).", "",
+    ]
+    return "\n".join(lines)
+
+
+def run_pipeline(cfg: PipelineConfig, repo_dir: Optional[str] = None) -> Dict[str, Any]:
+    cfg.validate()
+    for p in cfg.input.paths:
+        if not os.path.isfile(p):
+            raise ConfigError(f"input file not found: {p}")
+    base_names = [os.path.basename(p) for p in cfg.input.paths]
+    if len(set(base_names)) != len(base_names):
+        raise ConfigError("input files must have unique base names (they are used in event IDs)")
+    out = cfg.output_dir
+    os.makedirs(out, exist_ok=True)
+
+    pcfg = ParseConfig(dataset=cfg.input.dataset, fmt=cfg.input.format,
+                       naive_policy=cfg.parsing.naive_timestamp_policy,
+                       default_tz=cfg.parsing.default_timezone, year_hint=cfg.parsing.year_hint,
+                       multiline=cfg.parsing.multiline, min_year=cfg.parsing.min_year,
+                       max_year=cfg.parsing.max_year, max_line_length=cfg.parsing.max_line_length)
+    warnings: List[str] = []
+    events, failures = [], []
+    file_stats: Dict[str, Any] = {}
+    inputs: List[Dict[str, Any]] = []
+    for path, name in zip(cfg.input.paths, base_names):
+        inputs.append({"path": path, "source_file": name, "sha256": mf.sha256_file(path),
+                       "bytes": os.path.getsize(path)})
+        try:
+            res = parse_file(path, name, pcfg, cfg.input.encoding)
+        except Exception as exc:        # e.g. format undetected / empty input
+            code = getattr(exc, "code", "parse_error")
+            warnings.append(f"{name}: {code}: {exc}")
+            file_stats[name] = {"error": code}
+            continue
+        events.extend(res.events)
+        failures.extend(res.failures)
+        file_stats[name] = res.stats
+
+    ids = [e.event_id for e in events]
+    if len(ids) != len(set(ids)):
+        raise RuntimeError("event_id collision detected")      # would break the contract
+
+    events, n_dups = mark_duplicates(events, cfg.dedupe.policy)
+    total_lines = sum(s.get("total_lines", 0) for s in file_stats.values())
+    failure_rate = len(failures) / max(1, len(failures) + len(events) + (n_dups if cfg.dedupe.policy == "drop" else 0))
+    if failure_rate > cfg.parsing.max_failure_rate:
+        warnings.append(f"parse failure rate {failure_rate:.1%} exceeds max_failure_rate "
+                        f"{cfg.parsing.max_failure_rate:.1%}")
+    ts_counts = Counter(e.timestamp_status for e in events)
+    lvl_counts = Counter(e.level for e in events)
+    if ts_counts.get("assumed_tz"):
+        warnings.append(f"{ts_counts['assumed_tz']} events had naive timestamps; "
+                        f"assumed tz={cfg.parsing.default_timezone}")
+    if any(k for k in ts_counts if k not in ("ok", "assumed_tz")):
+        warnings.append("some events have no valid timestamp (see timestamp_status counts)")
+
+    artifacts: List[str] = []
+
+    def save_jsonl(name: str, rows):
+        write_jsonl(os.path.join(out, name), rows); artifacts.append(name)
+
+    def save_json(name: str, obj):
+        write_json(os.path.join(out, name), obj); artifacts.append(name)
+
+    save_jsonl("events.jsonl", [e.to_record() for e in events])
+    save_jsonl("parse_failures.jsonl", [f.to_record() for f in failures])
+    fail_codes = Counter(f.code for f in failures)
+    formats = sorted({s.get("format") for s in file_stats.values() if s.get("format")})
+    report = {
+        "schema_version": SCHEMA_VERSION, "formats": formats, "per_file": file_stats,
+        "counts": {"total_lines": total_lines, "events": len(events), "parse_failures": len(failures),
+                   "duplicates": n_dups, "templates": 0},
+        "failure_rate": failure_rate, "failure_codes": dict(sorted(fail_codes.items())),
+        "timestamp_status_counts": dict(sorted(ts_counts.items())),
+        "level_counts": dict(sorted(lvl_counts.items())),
+        "duplicate_policy": cfg.dedupe.policy,
+    }
+
+    status = "ok_with_warnings" if warnings else "ok"
+    exit_code = EXIT_OK
+    emb_info: Dict[str, Any] = {}
+    if not events:
+        status, exit_code = "empty_input", EXIT_EMPTY
+        warnings.append("no events were produced; downstream stages skipped")
+        for name in ("templates.json", "clusters.json"):
+            save_json(name, [])
+        save_jsonl("cluster_assignments.jsonl", [])
+    else:
+        table = build_template_table(events)
+        report["counts"]["templates"] = len(table)
+        texts = [r["template"] for r in table]
+        requested = cfg.embedding.type
+        used, fallback_used = requested, False
+        try:
+            emb = make_embedder(requested, cfg.embedding.params, cfg.seed)
+            X = emb.fit_encode(texts)
+        except EmbeddingError as exc:
+            if not cfg.embedding.fallback:
+                raise
+            warnings.append(f"embedding '{requested}' failed ({exc}); fell back to '{cfg.embedding.fallback}'")
+            used, fallback_used = cfg.embedding.fallback, True
+            emb = make_embedder(used, {}, cfg.seed)
+            X = emb.fit_encode(texts)
+        np.save(os.path.join(out, "template_embeddings.npy"), X, allow_pickle=False)
+        artifacts.append("template_embeddings.npy")
+        emb_info = {"requested": requested, "used": used, "fallback_used": fallback_used,
+                    "config": emb.config(), "dimension": int(X.shape[1]), "n_templates": len(table),
+                    "row_order_template_ids": [r["template_id"] for r in table]}
+        save_json("embedding_meta.json", emb_info)
+
+        labels = cluster_embeddings(X, cfg.clustering)
+        for r, lab in zip(table, labels):
+            r["cluster_id"] = int(lab)
+        clusters = summarize_clusters(table, labels, X)
+        save_json("templates.json", table)
+        save_json("clusters.json", {"config": cfg.clustering.to_dict(), "n_clusters":
+                                    sum(1 for c in clusters if not c["is_noise"]),
+                                    "n_noise_templates": next((c["n_templates"] for c in clusters if c["is_noise"]), 0),
+                                    "n_singleton_clusters": sum(1 for c in clusters if c["is_singleton"]),
+                                    "clusters": clusters})
+        tmpl_cluster = {r["template_id"]: r["cluster_id"] for r in table}
+        event_cluster = {e.event_id: tmpl_cluster[e.template_id] for e in events}
+        save_jsonl("cluster_assignments.jsonl",
+                   [{"event_id": e.event_id, "template_id": e.template_id,
+                     "cluster_id": event_cluster[e.event_id]} for e in events])
+
+        if cfg.labels.path:
+            lab_map = load_labels(cfg.labels.path, cfg.labels.label_column, cfg.labels.line_column,
+                                  cfg.labels.event_id_column)
+            ev_labels = attach_labels(events, lab_map, by_event_id=bool(cfg.labels.event_id_column))
+            ev_report = evaluate_grouping(events, event_cluster, ev_labels)
+            ev_report["labels_file"] = os.path.basename(cfg.labels.path)
+            save_json("evaluation.json", ev_report)
+            report["evaluation_status"] = ev_report["status"]
+
+        if cfg.splits.enabled:
+            sp = split_events(events, cfg.splits.mode, cfg.splits.key, cfg.splits.ratios, cfg.seed,
+                              cfg.splits.window_seconds)
+            save_json("splits.json", sp)
+            if sp["counts"].get("unassigned"):
+                warnings.append(f"{sp['counts']['unassigned']} events could not be split (no timestamp)")
+
+    save_json("parse_report.json", report)
+    card_path = "dataset_card.md"
+    with open(os.path.join(out, card_path), "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(_dataset_card(cfg, report, inputs))
+    artifacts.append(card_path)
+
+    cfg_dict = cfg.to_dict()
+    run_id = mf.sha256_bytes(_dumps({"config": {k: v for k, v in cfg_dict.items() if k != "output_dir"},
+                                     "inputs": [i["sha256"] for i in inputs],
+                                     "labels": mf.sha256_file(cfg.labels.path) if cfg.labels.path else None}
+                                    ).encode())[:12]
+    manifest = {
+        "manifest_version": mf.MANIFEST_VERSION, "schema_version": SCHEMA_VERSION, "run_id": run_id,
+        "created_at_utc": mf.utc_now(), "status": status, "warnings": warnings,
+        "commit_sha": mf.git_sha(repo_dir or os.getcwd()), "config": cfg_dict,
+        "inputs": inputs, "versions": mf.software_versions(), "counts": report["counts"],
+        "embedding": emb_info, "artifacts": mf.hash_artifacts(out, artifacts),
+        "nondeterministic_fields": ["created_at_utc", "versions.platform"],
+    }
+    write_json(os.path.join(out, "manifest.json"), manifest)
+    manifest["exit_code"] = exit_code
+    return manifest

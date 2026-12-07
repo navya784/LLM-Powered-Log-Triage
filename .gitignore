@@ -1,0 +1,6 @@
+
+.venv/
+runs/
+__pycache__/
+*.egg-info/
+member1_log_intel/data/HDFS_2k*

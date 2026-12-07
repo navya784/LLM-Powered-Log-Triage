@@ -1,0 +1,2 @@
+{"code":"missing_message","line_number":204,"raw":"2024-03-01T10:05:00Z ERROR api-gateway [trace=tbad]: ","reason":"record has no message text","source_file":"synthetic_microservice.log"}
+{"code":"no_match","line_number":303,"raw":"@@@ corrupted line without any structure","reason":"line does not match format 'iso'","source_file":"synthetic_microservice.log"}

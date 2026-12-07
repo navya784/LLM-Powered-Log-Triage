@@ -1,0 +1,116 @@
+{
+  "WARNING": "SYNTHETIC scripted incident - for tests/demos only, not research evidence.",
+  "scripted_root_cause_family": "db_disk",
+  "scripted_chain": [
+    "db-primary (db_disk, db_replication, db_pool)",
+    "payment-service (db_conn_fail, payment_fail)",
+    "api-gateway (gateway_timeout)"
+  ],
+  "incident_events": [
+    {
+      "line_number": 498,
+      "family": "db_disk",
+      "service": "db-primary"
+    },
+    {
+      "line_number": 499,
+      "family": "db_disk",
+      "service": "db-primary"
+    },
+    {
+      "line_number": 500,
+      "family": "db_disk",
+      "service": "db-primary"
+    },
+    {
+      "line_number": 501,
+      "family": "db_disk",
+      "service": "db-primary"
+    },
+    {
+      "line_number": 502,
+      "family": "db_replication",
+      "service": "db-primary"
+    },
+    {
+      "line_number": 503,
+      "family": "db_pool",
+      "service": "db-primary"
+    },
+    {
+      "line_number": 504,
+      "family": "db_conn_fail",
+      "service": "payment-service"
+    },
+    {
+      "line_number": 505,
+      "family": "payment_fail",
+      "service": "payment-service"
+    },
+    {
+      "line_number": 506,
+      "family": "db_conn_fail",
+      "service": "payment-service"
+    },
+    {
+      "line_number": 507,
+      "family": "payment_fail",
+      "service": "payment-service"
+    },
+    {
+      "line_number": 508,
+      "family": "db_conn_fail",
+      "service": "payment-service"
+    },
+    {
+      "line_number": 509,
+      "family": "payment_fail",
+      "service": "payment-service"
+    },
+    {
+      "line_number": 510,
+      "family": "db_conn_fail",
+      "service": "payment-service"
+    },
+    {
+      "line_number": 511,
+      "family": "payment_fail",
+      "service": "payment-service"
+    },
+    {
+      "line_number": 512,
+      "family": "db_conn_fail",
+      "service": "payment-service"
+    },
+    {
+      "line_number": 513,
+      "family": "payment_fail",
+      "service": "payment-service"
+    },
+    {
+      "line_number": 514,
+      "family": "gateway_timeout",
+      "service": "api-gateway"
+    },
+    {
+      "line_number": 515,
+      "family": "gateway_timeout",
+      "service": "api-gateway"
+    },
+    {
+      "line_number": 516,
+      "family": "gateway_timeout",
+      "service": "api-gateway"
+    },
+    {
+      "line_number": 517,
+      "family": "gateway_timeout",
+      "service": "api-gateway"
+    }
+  ],
+  "injected_malformed": {
+    "no_match_failures": 1,
+    "missing_message_failures": 1,
+    "events_with_invalid_timestamp": 1
+  }
+}
