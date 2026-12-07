@@ -40,3 +40,9 @@ Thumbs.db
 
 # Local retrieval and embedding caches
 .cache/
+
+.venv/
+runs/
+__pycache__/
+*.egg-info/
+member1_log_intel/data/HDFS_2k*

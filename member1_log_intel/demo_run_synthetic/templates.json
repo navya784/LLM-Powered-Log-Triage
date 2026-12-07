@@ -1,0 +1,324 @@
+[
+  {
+    "cluster_id": 0,
+    "count": 24,
+    "example_event_id": "evt_2b14e38eaba31fae",
+    "template": "POST <PATH> completed in <DUR> status=<NUM>",
+    "template_id": "tpl_00103060bfcc"
+  },
+  {
+    "cluster_id": 1,
+    "count": 23,
+    "example_event_id": "evt_6182aca6c1f55d46",
+    "template": "Cache miss for key sku:<NUM>, loading from database",
+    "template_id": "tpl_0abafde4ca1f"
+  },
+  {
+    "cluster_id": 2,
+    "count": 17,
+    "example_event_id": "evt_02d21b89b9a39a63",
+    "template": "Request <NUM> served successfully in <DUR>",
+    "template_id": "tpl_1325fc3597dc"
+  },
+  {
+    "cluster_id": 3,
+    "count": 16,
+    "example_event_id": "evt_7f2c1766be5e770e",
+    "template": "Token refreshed for user <NUM>",
+    "template_id": "tpl_183837208883"
+  },
+  {
+    "cluster_id": 4,
+    "count": 3,
+    "example_event_id": "evt_0c2328263f2478e1",
+    "template": "<NUM> Gateway Timeout for POST <PATH> request <NUM>",
+    "template_id": "tpl_21f51df4efa8"
+  },
+  {
+    "cluster_id": 5,
+    "count": 1,
+    "example_event_id": "evt_5190c66c78ae2960",
+    "template": "Connection pool exhausted: <NUM> active connections, max <NUM>",
+    "template_id": "tpl_2aa04b5b9d8c"
+  },
+  {
+    "cluster_id": 1,
+    "count": 17,
+    "example_event_id": "evt_3a6a9d3f686ffd21",
+    "template": "Cache entry sku:<NUM> evicted",
+    "template_id": "tpl_30c4a019e961"
+  },
+  {
+    "cluster_id": 1,
+    "count": 18,
+    "example_event_id": "evt_e9c4a709515eb46e",
+    "template": "Cache hit for key user:<NUM>",
+    "template_id": "tpl_41ae1ff99c63"
+  },
+  {
+    "cluster_id": 6,
+    "count": 25,
+    "example_event_id": "evt_325f453a2a4cae7c",
+    "template": "Health check passed",
+    "template_id": "tpl_436bca053677"
+  },
+  {
+    "cluster_id": 0,
+    "count": 16,
+    "example_event_id": "evt_3ce99d7fe6baf364",
+    "template": "GET <PATH> completed in <DUR> status=<NUM>",
+    "template_id": "tpl_45c99cfd3915"
+  },
+  {
+    "cluster_id": 7,
+    "count": 16,
+    "example_event_id": "evt_8a6dd99876bfad37",
+    "template": "Order <NUM> confirmed",
+    "template_id": "tpl_468a5d4e3964"
+  },
+  {
+    "cluster_id": 8,
+    "count": 1,
+    "example_event_id": "evt_50b3567a8a286c19",
+    "template": "Liveness probe OK for pod api-51f9c",
+    "template_id": "tpl_47eca892e418"
+  },
+  {
+    "cluster_id": 8,
+    "count": 1,
+    "example_event_id": "evt_eb163ed54a041308",
+    "template": "Liveness probe OK for pod api-52f9c",
+    "template_id": "tpl_4a9e97b59b99"
+  },
+  {
+    "cluster_id": 3,
+    "count": 20,
+    "example_event_id": "evt_b26be7e4249154a8",
+    "template": "Session created for user <NUM> from <IP>",
+    "template_id": "tpl_4b7f46dc3053"
+  },
+  {
+    "cluster_id": 9,
+    "count": 1,
+    "example_event_id": "evt_9886c1dabf06cf02",
+    "template": "impossible calendar date",
+    "template_id": "tpl_522180c8cbd6"
+  },
+  {
+    "cluster_id": 10,
+    "count": 21,
+    "example_event_id": "evt_cdcfca05e43e8357",
+    "template": "Readiness probe succeeded",
+    "template_id": "tpl_567c095939a7"
+  },
+  {
+    "cluster_id": 11,
+    "count": 4,
+    "example_event_id": "evt_99c4e3fcbb655560",
+    "template": "Database connection timeout after <DUR>",
+    "template_id": "tpl_598b0b5a73b5"
+  },
+  {
+    "cluster_id": 11,
+    "count": 1,
+    "example_event_id": "evt_f7f9c89465cdae28",
+    "template": "Unable to connect to database db-primary after <NUM> retries",
+    "template_id": "tpl_5c02d899f493"
+  },
+  {
+    "cluster_id": 8,
+    "count": 1,
+    "example_event_id": "evt_50bce21914acd893",
+    "template": "Liveness probe OK for pod api-65f9c",
+    "template_id": "tpl_70bdae109e23"
+  },
+  {
+    "cluster_id": 8,
+    "count": 1,
+    "example_event_id": "evt_5e6b7f99e6fe74d1",
+    "template": "Liveness probe OK for pod api-82f9c",
+    "template_id": "tpl_76db711bc28c"
+  },
+  {
+    "cluster_id": 8,
+    "count": 1,
+    "example_event_id": "evt_498470a9d9e8522e",
+    "template": "Liveness probe OK for pod api-66f9c",
+    "template_id": "tpl_7b5380c66e0a"
+  },
+  {
+    "cluster_id": 8,
+    "count": 1,
+    "example_event_id": "evt_9219824222601512",
+    "template": "Liveness probe OK for pod api-69f9c",
+    "template_id": "tpl_7d7d5fc6ce82"
+  },
+  {
+    "cluster_id": 8,
+    "count": 1,
+    "example_event_id": "evt_69c3daff0764d640",
+    "template": "Liveness probe OK for pod api-55f9c",
+    "template_id": "tpl_8283d97f883c"
+  },
+  {
+    "cluster_id": 12,
+    "count": 2,
+    "example_event_id": "evt_c33d1b744bed5555",
+    "template": "Disk I/O latency <DUR> exceeds threshold <DUR>",
+    "template_id": "tpl_884cfbb1cc84"
+  },
+  {
+    "cluster_id": 11,
+    "count": 2,
+    "example_event_id": "evt_5dc3d02b3f1a2c27",
+    "template": "Payment <NUM> failed: upstream database unavailable",
+    "template_id": "tpl_90ef22ff07d0"
+  },
+  {
+    "cluster_id": 13,
+    "count": 18,
+    "example_event_id": "evt_1b9152a5b491df97",
+    "template": "GC pause <DUR>",
+    "template_id": "tpl_92d854598992"
+  },
+  {
+    "cluster_id": 8,
+    "count": 1,
+    "example_event_id": "evt_c2a8749a36fb1d5f",
+    "template": "Liveness probe OK for pod api-6f9c",
+    "template_id": "tpl_93233ac7373e"
+  },
+  {
+    "cluster_id": 8,
+    "count": 1,
+    "example_event_id": "evt_2cb5326862ef55d2",
+    "template": "Liveness probe OK for pod api-83f9c",
+    "template_id": "tpl_94eaee8da764"
+  },
+  {
+    "cluster_id": 8,
+    "count": 1,
+    "example_event_id": "evt_de4bec72ef19e32e",
+    "template": "Liveness probe OK for pod api-13f9c",
+    "template_id": "tpl_a134977f4bdb"
+  },
+  {
+    "cluster_id": 14,
+    "count": 1,
+    "example_event_id": "evt_753405587837cc9f",
+    "template": "Replica replica-<NUM> lagging by <DUR>",
+    "template_id": "tpl_a633660aff6f"
+  },
+  {
+    "cluster_id": 8,
+    "count": 1,
+    "example_event_id": "evt_9b595e9cf23a381e",
+    "template": "Liveness probe OK for pod api-32f9c",
+    "template_id": "tpl_a64a509ee283"
+  },
+  {
+    "cluster_id": 8,
+    "count": 1,
+    "example_event_id": "evt_e08ea1413c6c4ea8",
+    "template": "Liveness probe OK for pod api-44f9c",
+    "template_id": "tpl_ac7d5b12ba34"
+  },
+  {
+    "cluster_id": 7,
+    "count": 14,
+    "example_event_id": "evt_d37c2e5158c9db2a",
+    "template": "Order <NUM> submitted total=<NUM>",
+    "template_id": "tpl_ae31451d8e54"
+  },
+  {
+    "cluster_id": 8,
+    "count": 1,
+    "example_event_id": "evt_8d6e3221a4118311",
+    "template": "Liveness probe OK for pod api-22f9c",
+    "template_id": "tpl_b8c18f5d8654"
+  },
+  {
+    "cluster_id": 11,
+    "count": 1,
+    "example_event_id": "evt_dad36f18b74b3233",
+    "template": "Upstream timeout after <DUR> calling payment-service",
+    "template_id": "tpl_be1dfde85282"
+  },
+  {
+    "cluster_id": 15,
+    "count": 2,
+    "example_event_id": "evt_47fedf88725fa3fb",
+    "template": "Write-ahead log flush delayed <DUR>",
+    "template_id": "tpl_c2c7dc34ecf6"
+  },
+  {
+    "cluster_id": 8,
+    "count": 1,
+    "example_event_id": "evt_cb107e956d3bd701",
+    "template": "Liveness probe OK for pod api-78f9c",
+    "template_id": "tpl_c62ca708e0ef"
+  },
+  {
+    "cluster_id": 5,
+    "count": 17,
+    "example_event_id": "evt_1dd6c3b16b93692d",
+    "template": "Thread pool utilisation <NUM>%",
+    "template_id": "tpl_cac6bc8ce57d"
+  },
+  {
+    "cluster_id": 8,
+    "count": 1,
+    "example_event_id": "evt_2c39f7696ba2a9c2",
+    "template": "Liveness probe OK for pod api-2f9c",
+    "template_id": "tpl_d90ecc5b4e62"
+  },
+  {
+    "cluster_id": 8,
+    "count": 1,
+    "example_event_id": "evt_d6cb7d34bdb60380",
+    "template": "Liveness probe OK for pod api-85f9c",
+    "template_id": "tpl_dc6b09c19de2"
+  },
+  {
+    "cluster_id": 4,
+    "count": 3,
+    "example_event_id": "evt_88c5479887afdece",
+    "template": "Charge request <NUM> aborted, dependency error",
+    "template_id": "tpl_e0e028f9bff5"
+  },
+  {
+    "cluster_id": 8,
+    "count": 1,
+    "example_event_id": "evt_6b35498ab0a91495",
+    "template": "Liveness probe OK for pod api-20f9c",
+    "template_id": "tpl_e227efb6a16b"
+  },
+  {
+    "cluster_id": 2,
+    "count": 47,
+    "example_event_id": "evt_d37f7d67e3700791",
+    "template": "Unhandled exception in checkout handler: NullPointerException",
+    "template_id": "tpl_e37d677b5b80"
+  },
+  {
+    "cluster_id": 7,
+    "count": 27,
+    "example_event_id": "evt_eeb30f32624cdab1",
+    "template": "Order <NUM> created for customer <NUM>",
+    "template_id": "tpl_e8de58f10751"
+  },
+  {
+    "cluster_id": 16,
+    "count": 23,
+    "example_event_id": "evt_f819938deebcb55c",
+    "template": "JVM heap usage at <NUM>%",
+    "template_id": "tpl_f98f05e428f4"
+  },
+  {
+    "cluster_id": 2,
+    "count": 24,
+    "example_event_id": "evt_61149082bdbea28b",
+    "template": "User <NUM> logged in successfully",
+    "template_id": "tpl_fd2c43c1ef34"
+  }
+]

@@ -1,0 +1,28 @@
+# Annotated default configuration. Override on the CLI or copy per dataset.
+output_dir: runs/default
+seed: 42
+input:
+  paths: []                # list of log files
+  format: auto             # auto | hdfs | bgl | iso | syslog | jsonl
+  dataset: my_dataset
+  encoding: utf-8
+parsing:
+  naive_timestamp_policy: assume_tz   # assume_tz | unknown | reject
+  default_timezone: UTC               # used ONLY when policy=assume_tz (flagged as assumed_tz)
+  year_hint: null                     # needed for syslog (no year in line)
+  multiline: true
+  max_failure_rate: 0.2
+dedupe:
+  policy: keep_flagged                # keep_flagged | drop | off
+embedding:
+  type: tfidf_svd                     # tfidf_svd | sentence_transformer
+  params: {n_components: 32}
+  fallback: tfidf_svd                 # null => fail instead of falling back
+clustering:
+  method: agglomerative               # agglomerative | dbscan | kmeans
+  distance_threshold: 0.6
+  linkage: average
+labels:
+  path: null
+splits:
+  enabled: false
