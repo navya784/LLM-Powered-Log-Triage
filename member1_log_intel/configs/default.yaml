@@ -24,5 +24,17 @@ clustering:
   linkage: average
 labels:
   path: null
+  # label_column: EventId
+  # line_column: LineId
+  # file_column: null        # REQUIRED (or event_id_column) when more than one input file
+  # event_id_column: null
 splits:
-  enabled: false
+  enabled: false          # needed for held-out metrics; without it evaluation is labelled IN-SAMPLE
+  # mode: group | chronological ; key: block_id | trace_id | time_window | line_block
+  # ratios: [0.7, 0.15, 0.15] ; window_seconds: 300 ; line_block: 1000
+redaction:
+  enabled: true            # applied to every line BEFORE parsing; keep true unless the data is known-safe
+  redact_ips: false
+  extra_patterns: []       # e.g. [{name: ticket, regex: "TCK-\\d+"}]
+evaluation:
+  tune_thresholds: []      # e.g. [0.3, 0.5, 0.7]: picks the threshold on VALIDATION (needs splits.enabled)

@@ -66,12 +66,15 @@ FAMILIES: Dict[str, Dict[str, Any]] = {
 NORMAL = ["http_ok", "auth", "cache", "order", "health", "resource", "exception"]
 
 
-def _line(rng: random.Random, fam: str, ts: datetime, tail: bool = False) -> Tuple[List[str], str]:
+INCIDENT_TRACE = "inc-0001"      # one correlation id shared by every scripted incident event
+
+
+def _line(rng: random.Random, fam: str, ts: datetime, trace: str = "") -> Tuple[List[str], str]:
     spec = FAMILIES[fam]
     msg = rng.choice(spec["v"]).format(n=rng.randint(1000, 99999), ms=rng.randint(10, 2500),
                                        a=rng.randint(2, 99), b=rng.randint(1, 250))
     svc = rng.choice(spec["svc"])
-    trace = f"t{rng.randint(10**5, 10**6 - 1)}"
+    trace = trace or f"t{rng.randint(10**5, 10**6 - 1)}"
     head = f"{ts.strftime('%Y-%m-%dT%H:%M:%S.%f')[:-3]}Z {spec['lvl']} {svc} [trace={trace}]: {msg}"
     lines = [head]
     if fam == "exception":
@@ -103,7 +106,7 @@ def generate(out_dir: str, n_normal: int = 400, seed: int = 7,
     labels: List[Tuple[int, str]] = []
     incident: List[Dict[str, Any]] = []
     for ts, fam, is_inc in plan:
-        phys, svc = _line(rng, fam, ts)
+        phys, svc = _line(rng, fam, ts, INCIDENT_TRACE if is_inc else "")
         start = len(log_lines) + 1
         log_lines.extend(phys)
         labels.append((start, fam))
@@ -143,6 +146,7 @@ def generate(out_dir: str, n_normal: int = 400, seed: int = 7,
         json.dump({
             "WARNING": "SYNTHETIC scripted incident - for tests/demos only, not research evidence.",
             "scripted_root_cause_family": "db_disk",
+            "incident_trace_id": INCIDENT_TRACE,
             "scripted_chain": ["db-primary (db_disk, db_replication, db_pool)", "payment-service (db_conn_fail, payment_fail)",
                                "api-gateway (gateway_timeout)"],
             "incident_events": incident,

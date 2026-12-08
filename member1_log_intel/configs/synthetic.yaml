@@ -5,4 +5,5 @@ input: {paths: [data/synthetic/synthetic_microservice.log], format: iso, dataset
 embedding: {type: tfidf_svd, params: {n_components: 16}}
 clustering: {method: agglomerative, distance_threshold: 0.6}
 labels: {path: data/synthetic/synthetic_labels.csv, label_column: EventId, line_column: LineId}
-splits: {enabled: true, mode: group, key: trace_id}
+splits: {enabled: true, mode: group, key: time_window, window_seconds: 120}
+evaluation: {tune_thresholds: [0.3, 0.4, 0.5, 0.6, 0.7, 0.8]}

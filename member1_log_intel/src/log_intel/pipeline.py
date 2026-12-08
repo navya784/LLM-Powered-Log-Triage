@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from collections import Counter
 from typing import Any, Dict, List, Optional
 
@@ -12,13 +13,31 @@ from . import manifest as mf
 from .clustering import cluster_embeddings, summarize_clusters
 from .config import ConfigError, PipelineConfig
 from .embeddings import EmbeddingError, make_embedder
-from .evaluation import attach_labels, evaluate_grouping, load_labels
+from .evaluation import LabelError, attach_labels, evaluate_grouping, label_mode, load_labels
+from .heldout import evaluate_split_first
+from .redaction import Redactor
 from .parsers import ParseConfig, mark_duplicates, parse_file
 from .schema import SCHEMA_VERSION
 from .splits import split_events
 from .templates import build_template_table
 
 EXIT_OK, EXIT_EMPTY = 0, 2
+
+# Every file this pipeline can write. Removed at the start of each run so a reused output
+# directory can never show artifacts from an earlier run (only these names are ever deleted).
+KNOWN_ARTIFACTS = (
+    "events.jsonl", "parse_failures.jsonl", "parse_report.json", "templates.json", "clusters.json",
+    "cluster_assignments.jsonl", "template_embeddings.npy", "embedding_meta.json", "evaluation.json",
+    "splits.json", "dataset_card.md", "manifest.json",
+)
+
+
+def _clean_known_artifacts(out: str) -> None:
+    for name in KNOWN_ARTIFACTS:
+        path = os.path.join(out, name)
+        if os.path.isfile(path):
+            os.remove(path)
+
 
 
 def _dumps(obj: Any) -> str:
@@ -75,16 +94,22 @@ def run_pipeline(cfg: PipelineConfig, repo_dir: Optional[str] = None) -> Dict[st
         raise ConfigError("input files must have unique base names (they are used in event IDs)")
     out = cfg.output_dir
     os.makedirs(out, exist_ok=True)
+    _clean_known_artifacts(out)
+    timings: Dict[str, float] = {}
+    t_start = time.perf_counter()
 
     pcfg = ParseConfig(dataset=cfg.input.dataset, fmt=cfg.input.format,
                        naive_policy=cfg.parsing.naive_timestamp_policy,
                        default_tz=cfg.parsing.default_timezone, year_hint=cfg.parsing.year_hint,
                        multiline=cfg.parsing.multiline, min_year=cfg.parsing.min_year,
-                       max_year=cfg.parsing.max_year, max_line_length=cfg.parsing.max_line_length)
+                       max_year=cfg.parsing.max_year, max_line_length=cfg.parsing.max_line_length,
+                       redactor=(Redactor(cfg.redaction.redact_ips, cfg.redaction.extra_patterns)
+                                 if cfg.redaction.enabled else None))
     warnings: List[str] = []
     events, failures = [], []
     file_stats: Dict[str, Any] = {}
     inputs: List[Dict[str, Any]] = []
+    t0 = time.perf_counter()
     for path, name in zip(cfg.input.paths, base_names):
         inputs.append({"path": path, "source_file": name, "sha256": mf.sha256_file(path),
                        "bytes": os.path.getsize(path)})
@@ -99,6 +124,7 @@ def run_pipeline(cfg: PipelineConfig, repo_dir: Optional[str] = None) -> Dict[st
         failures.extend(res.failures)
         file_stats[name] = res.stats
 
+    timings["parse"] = time.perf_counter() - t0
     ids = [e.event_id for e in events]
     if len(ids) != len(set(ids)):
         raise RuntimeError("event_id collision detected")      # would break the contract
@@ -116,6 +142,16 @@ def run_pipeline(cfg: PipelineConfig, repo_dir: Optional[str] = None) -> Dict[st
                         f"assumed tz={cfg.parsing.default_timezone}")
     if any(k for k in ts_counts if k not in ("ok", "assumed_tz")):
         warnings.append("some events have no valid timestamp (see timestamp_status counts)")
+
+    red_counts: Dict[str, int] = {}
+    for st in file_stats.values():
+        for k, v in st.items():
+            if isinstance(k, str) and k.startswith("redaction:"):
+                red_counts[k.split(":", 1)[1]] = red_counts.get(k.split(":", 1)[1], 0) + v
+    if red_counts:
+        warnings.append(f"redacted {sum(red_counts.values())} sensitive value(s) before persistence: {dict(sorted(red_counts.items()))}")
+    if not cfg.redaction.enabled:
+        warnings.append("redaction is DISABLED: message/raw/extra are persisted exactly as read")
 
     artifacts: List[str] = []
 
@@ -137,13 +173,12 @@ def run_pipeline(cfg: PipelineConfig, repo_dir: Optional[str] = None) -> Dict[st
         "timestamp_status_counts": dict(sorted(ts_counts.items())),
         "level_counts": dict(sorted(lvl_counts.items())),
         "duplicate_policy": cfg.dedupe.policy,
+        "redaction": {"enabled": cfg.redaction.enabled, "redact_ips": cfg.redaction.redact_ips,
+                      "counts": dict(sorted(red_counts.items()))},
     }
 
-    status = "ok_with_warnings" if warnings else "ok"
-    exit_code = EXIT_OK
     emb_info: Dict[str, Any] = {}
     if not events:
-        status, exit_code = "empty_input", EXIT_EMPTY
         warnings.append("no events were produced; downstream stages skipped")
         for name in ("templates.json", "clusters.json"):
             save_json(name, [])
@@ -152,6 +187,7 @@ def run_pipeline(cfg: PipelineConfig, repo_dir: Optional[str] = None) -> Dict[st
         table = build_template_table(events)
         report["counts"]["templates"] = len(table)
         texts = [r["template"] for r in table]
+        t0 = time.perf_counter()
         requested = cfg.embedding.type
         used, fallback_used = requested, False
         try:
@@ -162,8 +198,9 @@ def run_pipeline(cfg: PipelineConfig, repo_dir: Optional[str] = None) -> Dict[st
                 raise
             warnings.append(f"embedding '{requested}' failed ({exc}); fell back to '{cfg.embedding.fallback}'")
             used, fallback_used = cfg.embedding.fallback, True
-            emb = make_embedder(used, {}, cfg.seed)
+            emb = make_embedder(used, cfg.embedding.fallback_params, cfg.seed)
             X = emb.fit_encode(texts)
+        timings["embedding"] = time.perf_counter() - t0
         np.save(os.path.join(out, "template_embeddings.npy"), X, allow_pickle=False)
         artifacts.append("template_embeddings.npy")
         emb_info = {"requested": requested, "used": used, "fallback_used": fallback_used,
@@ -171,7 +208,9 @@ def run_pipeline(cfg: PipelineConfig, repo_dir: Optional[str] = None) -> Dict[st
                     "row_order_template_ids": [r["template_id"] for r in table]}
         save_json("embedding_meta.json", emb_info)
 
+        t0 = time.perf_counter()
         labels = cluster_embeddings(X, cfg.clustering)
+        timings["clustering"] = time.perf_counter() - t0
         for r, lab in zip(table, labels):
             r["cluster_id"] = int(lab)
         clusters = summarize_clusters(table, labels, X)
@@ -187,27 +226,49 @@ def run_pipeline(cfg: PipelineConfig, repo_dir: Optional[str] = None) -> Dict[st
                    [{"event_id": e.event_id, "template_id": e.template_id,
                      "cluster_id": event_cluster[e.event_id]} for e in events])
 
-        if cfg.labels.path:
-            lab_map = load_labels(cfg.labels.path, cfg.labels.label_column, cfg.labels.line_column,
-                                  cfg.labels.event_id_column)
-            ev_labels = attach_labels(events, lab_map, by_event_id=bool(cfg.labels.event_id_column))
-            ev_report = evaluate_grouping(events, event_cluster, ev_labels)
-            ev_report["labels_file"] = os.path.basename(cfg.labels.path)
-            save_json("evaluation.json", ev_report)
-            report["evaluation_status"] = ev_report["status"]
-
+        sp = None
         if cfg.splits.enabled:
             sp = split_events(events, cfg.splits.mode, cfg.splits.key, cfg.splits.ratios, cfg.seed,
-                              cfg.splits.window_seconds)
+                              cfg.splits.window_seconds, cfg.splits.line_block)
             save_json("splits.json", sp)
             if sp["counts"].get("unassigned"):
                 warnings.append(f"{sp['counts']['unassigned']} events could not be split (no timestamp)")
+
+        if cfg.labels.path:
+            t0 = time.perf_counter()
+            lab_map = load_labels(cfg.labels.path, cfg.labels.label_column, cfg.labels.line_column,
+                                  cfg.labels.event_id_column, cfg.labels.file_column)
+            mode = label_mode(cfg.labels.event_id_column, cfg.labels.file_column)
+            ev_labels = attach_labels(events, lab_map, mode)
+            if sp is not None:
+                ev_report = evaluate_split_first(
+                    events, ev_labels, sp, cfg.embedding.type, cfg.embedding.params, cfg.embedding.fallback,
+                    cfg.embedding.fallback_params, cfg.clustering, cfg.seed, cfg.evaluation.tune_thresholds)
+                ev_report["exploratory_full_corpus_in_sample"] = evaluate_grouping(events, event_cluster, ev_labels)
+                warnings.extend(ev_report.get("warnings", []))
+            else:
+                ev_report = evaluate_grouping(events, event_cluster, ev_labels)
+                warnings.append("labelled evaluation is IN-SAMPLE (no split configured); "
+                                "enable splits for held-out validation/test metrics")
+            ev_report["label_join"] = mode
+            ev_report["labels_file"] = os.path.basename(cfg.labels.path)
+            save_json("evaluation.json", ev_report)
+            report["evaluation_status"] = ev_report.get("status")
+            report["evaluation_protocol"] = ev_report["protocol"]
+            timings["evaluation"] = time.perf_counter() - t0
 
     save_json("parse_report.json", report)
     card_path = "dataset_card.md"
     with open(os.path.join(out, card_path), "w", encoding="utf-8", newline="\n") as fh:
         fh.write(_dataset_card(cfg, report, inputs))
     artifacts.append(card_path)
+
+    # Status is computed ONCE, from the final warning state, immediately before serialisation.
+    if not events:
+        status, exit_code = "empty_input", EXIT_EMPTY
+    else:
+        status, exit_code = ("ok_with_warnings" if warnings else "ok"), EXIT_OK
+    timings["total"] = time.perf_counter() - t_start
 
     cfg_dict = cfg.to_dict()
     run_id = mf.sha256_bytes(_dumps({"config": {k: v for k, v in cfg_dict.items() if k != "output_dir"},
@@ -220,7 +281,9 @@ def run_pipeline(cfg: PipelineConfig, repo_dir: Optional[str] = None) -> Dict[st
         "commit_sha": mf.git_sha(repo_dir or os.getcwd()), "config": cfg_dict,
         "inputs": inputs, "versions": mf.software_versions(), "counts": report["counts"],
         "embedding": emb_info, "artifacts": mf.hash_artifacts(out, artifacts),
-        "nondeterministic_fields": ["created_at_utc", "versions.platform"],
+        "timings_seconds": {k: round(v, 4) for k, v in timings.items()},
+        "peak_memory": "not measured",
+        "nondeterministic_fields": ["created_at_utc", "versions.platform", "timings_seconds"],
     }
     write_json(os.path.join(out, "manifest.json"), manifest)
     manifest["exit_code"] = exit_code

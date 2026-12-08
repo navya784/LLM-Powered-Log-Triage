@@ -54,12 +54,30 @@ def _relabel(labels: np.ndarray) -> np.ndarray:
 
 
 def cluster_embeddings(X: np.ndarray, cfg: ClusterConfig) -> np.ndarray:
+    """Zero-norm embeddings (no usable text signal) cannot be compared by cosine distance; they are
+    set aside: each becomes its own singleton cluster (DBSCAN: noise -1) instead of crashing."""
     cfg.validate()
     n = X.shape[0]
     if n == 0:
         return np.zeros(0, dtype=int)
     if not np.all(np.isfinite(X)):
         raise ValueError("embeddings contain NaN/Inf")
+    usable = np.linalg.norm(X, axis=1) > 1e-12
+    if not usable.all():
+        out = np.full(n, -1, dtype=int)
+        if usable.any():
+            out[usable] = _cluster_usable(X[usable], cfg)
+        nxt = (int(out.max()) + 1) if (out >= 0).any() else 0
+        if cfg.method != "dbscan":
+            for i in np.where(~usable)[0]:
+                out[i] = nxt
+                nxt += 1
+        return _relabel(out)
+    return _cluster_usable(X, cfg)
+
+
+def _cluster_usable(X: np.ndarray, cfg: ClusterConfig) -> np.ndarray:
+    n = X.shape[0]
     if n == 1 and cfg.method != "dbscan":
         return np.zeros(1, dtype=int)
     if cfg.method == "agglomerative":

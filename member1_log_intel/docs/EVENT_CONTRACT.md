@@ -9,7 +9,7 @@ Consumed by Member 2 (temporal/dependency graphs), Member 3 (EventStore/evidence
 | `event_id` | str | `evt_` + 16 hex. SHA-256 of (dataset, source_file, line_number, raw text). **Stable across reruns**; unique per physical record. |
 | `dataset` / `source_file` | str | Dataset name; input file base name. |
 | `line_number` / `end_line` | int | 1-based first/last physical line (differ for multi-line events). |
-| `timestamp_iso` | str \| null | **Always UTC, timezone-aware**: `YYYY-MM-DDTHH:MM:SS.ffffffZ`, or `null`. **Member 2: read this field, not `timestamp`.** |
+| `timestamp_iso` | str \| null | **Always canonical UTC, validated by `LogEvent.validate()`**: `YYYY-MM-DDTHH:MM:SS.ffffffZ`, or `null`. **Member 2: read this field, not `timestamp`.** |
 | `timestamp_status` | enum | `ok` (tz in source), `assumed_tz` (naive; configured tz applied), `naive_unknown`, `missing`, `missing_year`, `invalid`, `out_of_range`. Only `ok`/`assumed_tz` have a non-null `timestamp_iso`. (`naive_rejected` never appears in events - those lines go to `parse_failures.jsonl`.) |
 | `level` | enum | `DEBUG INFO WARNING ERROR CRITICAL UNKNOWN`. Original text kept in `extra.level_raw` if unrecognised. |
 | `service` | str | Never empty; `"unknown"` when absent. (HDFS: component; BGL: component; syslog: process.) |
@@ -19,6 +19,9 @@ Consumed by Member 2 (temporal/dependency graphs), Member 3 (EventStore/evidence
 | `duplicate_of` | str \| null | `event_id` of the first identical (timestamp, service, level, message) event. Null if unique or if the timestamp is unknown. |
 | `raw` | str | Original text (for dashboard / traceability). |
 | `extra` | object | Dataset-specific: HDFS `block_id`,`pid`; BGL `node`,`bgl_label`,`is_alert`; JSON extra keys; `level_raw`. |
+
+## Privacy
+Every line is redacted before parsing (`redaction.enabled`, default true): `message`, `raw`, `extra`, templates, event IDs and failure records only contain redacted text (`[REDACTED:<kind>]`). The source log file stays the only place unredacted data exists.
 
 ## Policies (never silent)
 * **Naive timestamps**: `parsing.naive_timestamp_policy` = `assume_tz` (default; status `assumed_tz`, run warning, tz in manifest) | `unknown` (`timestamp_iso=null`) | `reject` (line -> parse failure).

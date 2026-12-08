@@ -2,12 +2,15 @@
 from __future__ import annotations
 
 import copy
+import math
 from dataclasses import dataclass, field, fields, is_dataclass
 from typing import Any, Dict, List, Optional
 
 import yaml
 
 from .clustering import ClusterConfig
+from .redaction import Redactor, RedactionError
+from .splits import GROUP_KEYS, _check_ratios, check_positive_int
 from .timeutil import NAIVE_POLICIES, resolve_tz
 
 
@@ -45,6 +48,7 @@ class EmbeddingConfig:
     type: str = "tfidf_svd"
     params: Dict[str, Any] = field(default_factory=dict)
     fallback: Optional[str] = "tfidf_svd"  # used if primary raises EmbeddingError; null = fail hard
+    fallback_params: Dict[str, Any] = field(default_factory=dict)   # params for the fallback embedder
 
 
 @dataclass
@@ -52,7 +56,8 @@ class LabelsConfig:
     path: Optional[str] = None
     label_column: str = "EventId"
     line_column: Optional[str] = "LineId"
-    event_id_column: Optional[str] = None
+    event_id_column: Optional[str] = None  # globally unique join (safest, required-or-file_column for >1 input file)
+    file_column: Optional[str] = None      # CSV column holding the source file base name -> join on (file, line)
 
 
 @dataclass
@@ -62,6 +67,21 @@ class SplitConfig:
     key: str = "time_window"
     ratios: List[float] = field(default_factory=lambda: [0.7, 0.15, 0.15])
     window_seconds: int = 300
+    line_block: int = 1000
+
+
+@dataclass
+class EvaluationConfig:
+    # Optional: choose clustering.distance_threshold on the VALIDATION split (agglomerative only),
+    # then report TEST metrics once. Empty list => use clustering.distance_threshold as given.
+    tune_thresholds: List[float] = field(default_factory=list)
+
+
+@dataclass
+class RedactionConfig:
+    enabled: bool = True
+    redact_ips: bool = False
+    extra_patterns: List[Dict[str, str]] = field(default_factory=list)   # [{name: ..., regex: ...}]
 
 
 @dataclass
@@ -75,6 +95,8 @@ class PipelineConfig:
     clustering: ClusterConfig = field(default_factory=ClusterConfig)
     labels: LabelsConfig = field(default_factory=LabelsConfig)
     splits: SplitConfig = field(default_factory=SplitConfig)
+    evaluation: EvaluationConfig = field(default_factory=EvaluationConfig)
+    redaction: RedactionConfig = field(default_factory=RedactionConfig)
 
     def validate(self) -> "PipelineConfig":
         if not self.input.paths:
@@ -87,16 +109,50 @@ class PipelineConfig:
             raise ConfigError(str(exc))
         if self.dedupe.policy not in ("keep_flagged", "drop", "off"):
             raise ConfigError("dedupe.policy must be keep_flagged|drop|off")
-        if not (0 <= self.parsing.max_failure_rate <= 1):
-            raise ConfigError("parsing.max_failure_rate must be in [0,1]")
+        mfr = self.parsing.max_failure_rate
+        if isinstance(mfr, bool) or not isinstance(mfr, (int, float)) or not (0 <= mfr <= 1):
+            raise ConfigError("parsing.max_failure_rate must be a number in [0,1]")
         if self.parsing.min_year >= self.parsing.max_year:
             raise ConfigError("parsing.min_year must be < max_year")
+        if isinstance(self.seed, bool) or not isinstance(self.seed, int):
+            raise ConfigError("seed must be an integer")
+        c = self.clustering
+        for name in ("distance_threshold", "eps"):
+            v = getattr(c, name)
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+                raise ConfigError(f"clustering.{name} must be a finite number")
         try:
-            self.clustering.validate()
+            c.validate()
         except ValueError as exc:
             raise ConfigError(str(exc))
-        if self.splits.enabled and abs(sum(self.splits.ratios) - 1) > 1e-6:
-            raise ConfigError("splits.ratios must sum to 1")
+        sp = self.splits
+        if sp.mode not in ("group", "chronological"):
+            raise ConfigError("splits.mode must be group|chronological")
+        if sp.key not in GROUP_KEYS:
+            raise ConfigError(f"splits.key must be one of {GROUP_KEYS}")
+        try:
+            _check_ratios(sp.ratios)
+            check_positive_int("splits.window_seconds", sp.window_seconds)
+            check_positive_int("splits.line_block", sp.line_block)
+        except ValueError as exc:
+            raise ConfigError(str(exc))
+        tt = self.evaluation.tune_thresholds
+        if tt:
+            if not sp.enabled:
+                raise ConfigError("evaluation.tune_thresholds requires splits.enabled: true")
+            if c.method != "agglomerative" or c.n_clusters:
+                raise ConfigError("threshold tuning is only supported for agglomerative clustering by threshold")
+            if not all(not isinstance(x, bool) and isinstance(x, (int, float)) and math.isfinite(x) and x > 0 for x in tt):
+                raise ConfigError("evaluation.tune_thresholds must be positive finite numbers")
+        lb = self.labels
+        if lb.path and not lb.event_id_column and len(self.input.paths) > 1 and not lb.file_column:
+            raise ConfigError("labels keyed by line number are ambiguous with multiple input files: "
+                              "set labels.event_id_column or labels.file_column")
+        try:
+            if self.redaction.enabled:
+                Redactor(self.redaction.redact_ips, self.redaction.extra_patterns)
+        except RedactionError as exc:
+            raise ConfigError(str(exc))
         return self
 
     def to_dict(self) -> Dict[str, Any]:

@@ -12,31 +12,64 @@ from typing import Any, Dict, Optional, Sequence
 from .schema import LogEvent
 
 
+class LabelError(ValueError):
+    pass
+
+
 def load_labels(path: str, label_column: str, line_column: Optional[str] = "LineId",
-                event_id_column: Optional[str] = None, encoding: str = "utf-8") -> Dict[Any, str]:
-    """CSV -> {line_number|event_id: label}. Rows with empty labels are skipped."""
+                event_id_column: Optional[str] = None, file_column: Optional[str] = None,
+                encoding: str = "utf-8") -> Dict[Any, str]:
+    """CSV -> labels keyed by:
+         event_id            if event_id_column is given (globally unique, safest)
+         (source_file, line) if file_column is given
+         line (int)          otherwise (only valid for single-file runs)
+    Rows with empty labels are skipped. Conflicting duplicate keys raise LabelError."""
     out: Dict[Any, str] = {}
     with open(path, newline="", encoding=encoding) as fh:
         rd = csv.DictReader(fh)
         cols = rd.fieldnames or []
-        key_col = event_id_column or line_column
-        for c in (key_col, label_column):
+        needed = [label_column] + ([event_id_column] if event_id_column else
+                                   ([line_column] + ([file_column] if file_column else [])))
+        for c in needed:
             if c not in cols:
-                raise ValueError(f"column {c!r} not in labels file (has {cols})")
+                raise LabelError(f"column {c!r} not in labels file (has {cols})")
         for row in rd:
             lab = (row[label_column] or "").strip()
             if not lab:
                 continue
-            key = row[key_col].strip()
-            out[key if event_id_column else int(key)] = lab
+            if event_id_column:
+                key: Any = row[event_id_column].strip()
+            else:
+                try:
+                    ln = int(row[line_column].strip())
+                except (ValueError, AttributeError):
+                    raise LabelError(f"non-integer line number in labels file: {row[line_column]!r}")
+                key = (row[file_column].strip(), ln) if file_column else ln
+            if key in out and out[key] != lab:
+                raise LabelError(f"conflicting labels for key {key!r}: {out[key]!r} vs {lab!r}")
+            out[key] = lab
     return out
 
 
-def attach_labels(events: Sequence[LogEvent], labels: Dict[Any, str], by_event_id: bool = False) -> Dict[str, str]:
-    """Return {event_id: label} for events that have a label."""
+def label_mode(event_id_column: Optional[str], file_column: Optional[str]) -> str:
+    return "event_id" if event_id_column else ("file_line" if file_column else "line")
+
+
+def attach_labels(events: Sequence[LogEvent], labels: Dict[Any, str], mode: str = "line") -> Dict[str, str]:
+    """Return {event_id: label}. mode: event_id | file_line | line.
+    'line' joins on line number alone and therefore refuses inputs with more than one source file."""
+    if mode not in ("event_id", "file_line", "line"):
+        raise LabelError(f"unknown label mode {mode!r}")
+    if mode == "line":
+        files = {e.source_file for e in events}
+        if len(files) > 1:
+            raise LabelError("labels keyed by line number alone are ambiguous with multiple input files "
+                             f"({sorted(files)}); add a source-file column (labels.file_column) or use event IDs")
     res = {}
     for ev in events:
-        lab = labels.get(ev.event_id if by_event_id else ev.line_number)
+        key = ev.event_id if mode == "event_id" else ((ev.source_file, ev.line_number)
+                                                        if mode == "file_line" else ev.line_number)
+        lab = labels.get(key)
         if lab is not None:
             res[ev.event_id] = lab
     return res
@@ -49,17 +82,34 @@ def purity(pred: Sequence, true: Sequence) -> float:
     return sum(c.most_common(1)[0][1] for c in by_cluster.values()) / len(pred)
 
 
+def pair_errors(pred: Sequence, true: Sequence) -> Dict[str, Optional[float]]:
+    """Pairwise false merges / false splits (counts over event pairs)."""
+    from sklearn.metrics.cluster import contingency_matrix
+    import numpy as np
+    C = contingency_matrix(true, pred).astype(np.int64)
+    comb2 = lambda x: x * (x - 1) // 2
+    both = int(comb2(C).sum())
+    same_pred = int(comb2(C.sum(axis=0)).sum())
+    same_true = int(comb2(C.sum(axis=1)).sum())
+    fm, fs = same_pred - both, same_true - both
+    return {"false_merge_pairs": fm, "false_split_pairs": fs,
+            "false_merge_rate": (fm / same_pred) if same_pred else None,
+            "false_split_rate": (fs / same_true) if same_true else None}
+
+
 def grouping_metrics(pred: Sequence, true: Sequence) -> Dict[str, Optional[float]]:
     from sklearn import metrics as m
     n = len(pred)
-    if n < 2 or len(set(true)) < 1:
-        return {"adjusted_rand": None, "nmi": None, "homogeneity": None,
-                "completeness": None, "v_measure": None, "purity": None}
+    if n < 2:
+        return {"adjusted_rand": None, "nmi": None, "homogeneity": None, "completeness": None,
+                "v_measure": None, "purity": None, "false_merge_pairs": None, "false_split_pairs": None,
+                "false_merge_rate": None, "false_split_rate": None}
+    pred, true = [str(x) for x in pred], [str(x) for x in true]
     h, c, v = m.homogeneity_completeness_v_measure(true, pred)
     return {"adjusted_rand": float(m.adjusted_rand_score(true, pred)),
             "nmi": float(m.normalized_mutual_info_score(true, pred)),
             "homogeneity": float(h), "completeness": float(c), "v_measure": float(v),
-            "purity": float(purity(pred, true))}
+            "purity": float(purity(pred, true)), **pair_errors(pred, true)}
 
 
 def evaluate_grouping(events: Sequence[LogEvent], event_cluster: Dict[str, int],
@@ -70,6 +120,8 @@ def evaluate_grouping(events: Sequence[LogEvent], event_cluster: Dict[str, int],
     """
     ids = [e.event_id for e in events if e.event_id in event_labels]
     report: Dict[str, Any] = {
+        "protocol": "full_corpus_in_sample",
+        "warning": "In-sample: clustering was fitted on the same events that are scored. NOT a held-out result.",
         "n_events_total": len(events),
         "n_events_labeled": len(ids),
         "label_coverage": (len(ids) / len(events)) if events else None,

@@ -42,7 +42,13 @@ class Embedder(ABC):
     def config(self) -> Dict[str, Any]: ...
 
     @abstractmethod
-    def fit_encode(self, texts: Sequence[str]) -> np.ndarray: ...
+    def fit(self, texts: Sequence[str]) -> "Embedder": ...
+
+    @abstractmethod
+    def transform(self, texts: Sequence[str]) -> np.ndarray: ...
+
+    def fit_encode(self, texts: Sequence[str]) -> np.ndarray:
+        return self.fit(texts).transform(texts)
 
 
 class TfidfSvdEmbedder(Embedder):
@@ -51,33 +57,42 @@ class TfidfSvdEmbedder(Embedder):
     def __init__(self, n_components: int = 32, ngram_max: int = 2, max_features: int = 5000, seed: int = 42):
         self.n_components, self.ngram_max = n_components, ngram_max
         self.max_features, self.seed = max_features, seed
+        self._vec = None
+        self._svd = None
 
     def config(self) -> Dict[str, Any]:
         import sklearn
         return {"name": self.name, "n_components": self.n_components, "ngram_max": self.ngram_max,
                 "max_features": self.max_features, "seed": self.seed, "sklearn": sklearn.__version__}
 
-    def fit_encode(self, texts: Sequence[str]) -> np.ndarray:
+    def fit(self, texts: Sequence[str]) -> "TfidfSvdEmbedder":
+        self._vec = self._svd = None
         n = len(texts)
         if n == 0:
-            return np.zeros((0, 1), dtype=np.float64)
+            return self
         from sklearn.decomposition import TruncatedSVD
         from sklearn.feature_extraction.text import TfidfVectorizer
-        from sklearn.preprocessing import normalize
         prepared = [prepare_text(t) for t in texts]
         try:
             vec = TfidfVectorizer(ngram_range=(1, self.ngram_max), max_features=self.max_features,
-                                  token_pattern=r"(?u)\b[a-z][a-z]+\b", sublinear_tf=True)
+                                  token_pattern=r"(?u)\b[a-z]+\b", sublinear_tf=True)
             X = vec.fit_transform(prepared)
         except ValueError as exc:       # empty vocabulary
             raise EmbeddingError(f"TF-IDF failed: {exc}") from exc
         k = min(self.n_components, X.shape[1] - 1, n - 1)
+        self._vec = vec
         if k >= 2:
-            Z = TruncatedSVD(n_components=k, random_state=self.seed).fit_transform(X)
-        else:
-            Z = X.toarray()
-        Z = normalize(np.asarray(Z, dtype=np.float64))
-        return _check(Z, n)
+            self._svd = TruncatedSVD(n_components=k, random_state=self.seed).fit(X)
+        return self
+
+    def transform(self, texts: Sequence[str]) -> np.ndarray:
+        n = len(texts)
+        if self._vec is None:
+            return np.zeros((n, 1), dtype=np.float64)
+        from sklearn.preprocessing import normalize
+        X = self._vec.transform([prepare_text(t) for t in texts])
+        Z = self._svd.transform(X) if self._svd is not None else X.toarray()
+        return _check(normalize(np.asarray(Z, dtype=np.float64)), n)
 
 
 class SentenceTransformerEmbedder(Embedder):
@@ -87,23 +102,36 @@ class SentenceTransformerEmbedder(Embedder):
                  batch_size: int = 64, device: str | None = None, seed: int = 42):
         self.model_name, self.batch_size, self.device, self.seed = model_name, batch_size, device, seed
         self._version = None
+        self._model = None
 
     def config(self) -> Dict[str, Any]:
         return {"name": self.name, "model_name": self.model_name, "batch_size": self.batch_size,
                 "device": self.device, "seed": self.seed, "library_version": self._version}
 
-    def fit_encode(self, texts: Sequence[str]) -> np.ndarray:
+    def fit(self, texts: Sequence[str]) -> "SentenceTransformerEmbedder":
+        """Pretrained model: nothing is fitted on the data (so no train/test leakage from this step)."""
+        self._model = None
         if len(texts) == 0:
-            return np.zeros((0, 1), dtype=np.float64)
+            return self
         try:
             import sentence_transformers as st
             self._version = st.__version__
-            model = st.SentenceTransformer(self.model_name, device=self.device)
-            arr = model.encode([prepare_text(t) or t for t in texts], batch_size=self.batch_size,
-                               normalize_embeddings=True, convert_to_numpy=True, show_progress_bar=False)
+            self._model = st.SentenceTransformer(self.model_name, device=self.device)
         except ImportError as exc:
             raise EmbeddingError("sentence-transformers is not installed") from exc
-        except Exception as exc:         # model download/load/runtime failure
+        except Exception as exc:         # model download/load failure
+            raise EmbeddingError(f"sentence-transformer failed: {exc}") from exc
+        return self
+
+    def transform(self, texts: Sequence[str]) -> np.ndarray:
+        if len(texts) == 0:
+            return np.zeros((0, 1), dtype=np.float64)
+        if self._model is None:
+            self.fit(texts)
+        try:
+            arr = self._model.encode([prepare_text(t) or t for t in texts], batch_size=self.batch_size,
+                                     normalize_embeddings=True, convert_to_numpy=True, show_progress_bar=False)
+        except Exception as exc:
             raise EmbeddingError(f"sentence-transformer failed: {exc}") from exc
         return _check(np.asarray(arr, dtype=np.float64), len(texts))
 

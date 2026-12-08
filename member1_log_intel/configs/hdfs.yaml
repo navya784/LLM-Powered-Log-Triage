@@ -10,3 +10,4 @@ labels:                       # ground truth = loghub template id (semantic-grou
   label_column: EventId
   line_column: LineId
 splits: {enabled: true, mode: group, key: block_id, ratios: [0.7, 0.15, 0.15]}
+evaluation: {tune_thresholds: [0.3, 0.4, 0.5, 0.6, 0.7, 0.8]}   # chosen on VALIDATION, reported on TEST

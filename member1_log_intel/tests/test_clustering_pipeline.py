@@ -165,11 +165,16 @@ class TestPipeline(unittest.TestCase):
         self.assertEqual({a["event_id"] for a in assigns}, {e.event_id for e in events})
         fails = read_jsonl(os.path.join(out, "parse_failures.jsonl"))
         self.assertEqual(sorted(f["code"] for f in fails), ["missing_message", "no_match"])
-        ev = json.load(open(os.path.join(out, "evaluation.json")))
-        self.assertEqual(ev["status"], "ok")
+        with open(os.path.join(out, "evaluation.json")) as fh:
+            ev = json.load(fh)
+        self.assertEqual((ev["status"], ev["protocol"]), ("ok", "split_first_heldout"))
+        self.assertFalse(ev["labels_used_for_fitting"])
+        self.assertEqual(ev["exploratory_full_corpus_in_sample"]["protocol"], "full_corpus_in_sample")
+        self.assertIn("test", ev)
         # sanity bound only (regression guard), NOT a quality claim: lexical TF-IDF merges some paraphrased families
-        self.assertGreater(ev["semantic_clusters"]["homogeneity"], 0.7)
-        self.assertLess(ev["semantic_clusters"]["n_predicted_groups"], ev["template_identity_baseline"]["n_predicted_groups"])
+        full = ev["exploratory_full_corpus_in_sample"]
+        self.assertGreater(full["semantic_clusters"]["homogeneity"], 0.7)
+        self.assertLess(full["semantic_clusters"]["n_predicted_groups"], full["template_identity_baseline"]["n_predicted_groups"])
         self.assertEqual(man["exit_code"], 0)
 
     def test_deterministic_rerun(self):

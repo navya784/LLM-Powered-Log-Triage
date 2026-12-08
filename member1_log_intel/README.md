@@ -9,7 +9,7 @@ log-intel make-sample --out data/synthetic            # synthetic fixture (tests
 log-intel run --config configs/synthetic.yaml         # full pipeline
 log-intel validate runs/synthetic/events.jsonl        # contract check (use in other members' CI)
 log-intel verify runs/synthetic/manifest.json         # artifact hashes
-pytest -q                                              # 71 tests (python -m unittest discover -s tests also works)
+pytest -q                                              # 112 tests (python -m unittest discover -s tests also works)
 ```
 
 ## Real datasets (download yourself; record license/citation in the dataset card)
@@ -26,4 +26,12 @@ Labels are template IDs, i.e. a proxy for semantic grouping.
 ## Reproducibility
 Same input + config + seed => byte-identical artifacts (only `created_at_utc` and platform string in the manifest differ).
 `run_id` = hash of config (minus output dir) + input hashes. Embedding fallbacks are recorded, never silent.
-Docs: `docs/EVENT_CONTRACT.md`, `docs/REVIEW1_CHECKLIST.md`.
+Docs: `docs/EVENT_CONTRACT.md`, `docs/REVIEW1_CHECKLIST.md`, `docs/FIXES_FROM_CODE_REVIEW.md`.
+
+## Evaluation protocol (important)
+With `splits.enabled: true` and labels, `evaluation.json` is **held-out** (fit on train, tune on validation, report test).
+Without splits it is labelled `full_corpus_in_sample`. Multi-file runs need `labels.file_column` or `labels.event_id_column`.
+Redaction of secrets/PII runs before parsing and is on by default.
+
+## Repo placement
+This folder is self-contained (`conftest.py` makes `pytest` work from here). Needs `numpy scikit-learn pyyaml tzdata`.

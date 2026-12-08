@@ -5,12 +5,14 @@ Every line is accounted for: parsed, blank, continuation (merged), or failure.
 """
 from __future__ import annotations
 
+import itertools
 import json
 import re
 from collections import Counter
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, Iterable, List, Optional
+from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Tuple
 
+from .redaction import Redactor
 from .schema import LEVEL_ALIASES, LogEvent, SchemaError, make_event_id, normalize_level, make_template_id
 from .templates import extract_template
 from .timeutil import DEFAULT_MAX_YEAR, DEFAULT_MIN_YEAR, parse_timestamp
@@ -36,6 +38,7 @@ class ParseConfig:
     max_year: int = DEFAULT_MAX_YEAR
     max_line_length: int = 100_000
     default_service: str = "unknown"
+    redactor: Optional[Redactor] = None    # applied to every physical line BEFORE parsing
 
 
 @dataclass
@@ -269,13 +272,30 @@ def _build_event(rec: dict, cfg: ParseConfig, source_file: str, stats: Counter) 
     return ev.validate()
 
 
+def _peek_sample(lines: Iterator[str], sample: int = 50) -> Tuple[List[str], Iterator[str]]:
+    """Read just enough lines to cover `sample` non-blank ones; return (buffer, full iterator)."""
+    buf: List[str] = []
+    nonblank = 0
+    for ln in lines:
+        buf.append(ln)
+        if ln.strip():
+            nonblank += 1
+            if nonblank >= sample:
+                break
+    return buf, itertools.chain(buf, lines)
+
+
 def parse_lines(lines: Iterable[str], source_file: str, cfg: ParseConfig) -> ParseResult:
+    """Streaming: the input is consumed lazily (only a 50-line sample is buffered for auto-detect)."""
+    it = iter(lines)
     fmt = cfg.fmt
     if fmt == "auto":
-        lines = list(lines)
-        fmt = detect_format(lines)
+        buf, it = _peek_sample(it)
+        sample_red = [cfg.redactor.redact(x.rstrip("\r\n"))[0] if cfg.redactor else x for x in buf]
+        fmt = detect_format(sample_red)
     if fmt not in _LINE_PARSERS:
         raise ValueError(f"unknown format {fmt!r}; choose from {FORMATS + ('auto',)}")
+    lines = it
     line_parser = _LINE_PARSERS[fmt]
 
     res = ParseResult()
@@ -302,6 +322,12 @@ def parse_lines(lines: Iterable[str], source_file: str, cfg: ParseConfig) -> Par
     for n, raw_line in enumerate(lines, 1):
         counts["total_lines"] += 1
         line = raw_line.rstrip("\r\n")
+        if cfg.redactor is not None and line:
+            line, red = cfg.redactor.redact(line)
+            if red:
+                counts["redacted_lines"] += 1
+                for k, v in red.items():
+                    counts[f"redaction:{k}"] += v
         if not line.strip():
             counts["blank_lines"] += 1
             continue
@@ -339,10 +365,18 @@ def parse_lines(lines: Iterable[str], source_file: str, cfg: ParseConfig) -> Par
 
 
 def parse_file(path: str, source_file: str, cfg: ParseConfig, encoding: str = "utf-8") -> ParseResult:
+    """Stream the file line by line (no read()/splitlines() copy of the whole file)."""
+    bad = 0
+
+    def gen(fh):
+        nonlocal bad
+        for ln in fh:
+            if "\ufffd" in ln:
+                bad += 1
+            yield ln
+
     with open(path, "r", encoding=encoding, errors="replace", newline="") as fh:
-        lines = fh.read().splitlines()
-    res = parse_lines(lines, source_file, cfg)
-    bad = sum(1 for ln in lines if "\ufffd" in ln)
+        res = parse_lines(gen(fh), source_file, cfg)
     if bad:
         res.stats["lines_with_decoding_replacement"] = bad
     return res

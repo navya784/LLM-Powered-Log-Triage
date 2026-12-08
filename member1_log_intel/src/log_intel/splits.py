@@ -10,6 +10,7 @@ Note: time-window groups do not remove adjacency across window boundaries.
 from __future__ import annotations
 
 import hashlib
+import math
 from collections import Counter
 from typing import Any, Dict, List, Sequence, Tuple
 
@@ -21,9 +22,20 @@ GROUP_KEYS = ("block_id", "trace_id", "time_window", "line_block")
 
 
 def _check_ratios(ratios: Sequence[float]) -> Tuple[float, float, float]:
-    if len(ratios) != 3 or any(r < 0 for r in ratios) or abs(sum(ratios) - 1.0) > 1e-6:
-        raise ValueError("ratios must be three non-negative numbers summing to 1")
-    return tuple(ratios)  # type: ignore[return-value]
+    if (not isinstance(ratios, (list, tuple)) or len(ratios) != 3
+            or any(isinstance(r, bool) or not isinstance(r, (int, float)) for r in ratios)):
+        raise ValueError("ratios must be exactly three numbers")
+    if any(not math.isfinite(r) or r < 0 for r in ratios):
+        raise ValueError("ratios must be finite and non-negative")
+    if abs(sum(ratios) - 1.0) > 1e-6:
+        raise ValueError("ratios must sum to 1")
+    return tuple(float(r) for r in ratios)  # type: ignore[return-value]
+
+
+def check_positive_int(name: str, v) -> int:
+    if isinstance(v, bool) or not isinstance(v, int) or v <= 0:
+        raise ValueError(f"{name} must be a positive integer, got {v!r}")
+    return v
 
 
 def _bucket(seed: int, key: str) -> float:
@@ -52,6 +64,8 @@ def split_events(events: Sequence[LogEvent], mode: str = "group", key: str = "ti
                  ratios: Sequence[float] = (0.7, 0.15, 0.15), seed: int = 42,
                  window_seconds: int = 300, line_block: int = 1000) -> Dict[str, Any]:
     r = _check_ratios(ratios)
+    check_positive_int("window_seconds", window_seconds)
+    check_positive_int("line_block", line_block)
     if mode not in ("group", "chronological"):
         raise ValueError("mode must be group|chronological")
     if key not in GROUP_KEYS:
