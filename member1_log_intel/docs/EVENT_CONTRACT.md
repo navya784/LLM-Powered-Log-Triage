@@ -21,7 +21,7 @@ Consumed by Member 2 (temporal/dependency graphs), Member 3 (EventStore/evidence
 | `extra` | object | Dataset-specific: HDFS `block_id`,`pid`; BGL `node`,`bgl_label`,`is_alert`; JSON extra keys; `level_raw`. |
 
 ## Privacy
-Every line is redacted before parsing (`redaction.enabled`, default true): `message`, `raw`, `extra`, templates, event IDs and failure records only contain redacted text (`[REDACTED:<kind>]`). The source log file stays the only place unredacted data exists.
+Every line is redacted before parsing (`redaction.enabled`, default true): `message`, `raw`, `extra`, templates, event IDs and failure records only contain redacted text (`[REDACTED:<kind>]`). Multi-line PEM keys, quoted/compound credentials and JSON values are covered; a post-write scan fails the run closed (exit 3) if anything redactable remains. Heuristic - see `docs/FIXES_FROM_CODE_REVIEW.md` for limits. The source log file stays the only place unredacted data exists.
 
 ## Policies (never silent)
 * **Naive timestamps**: `parsing.naive_timestamp_policy` = `assume_tz` (default; status `assumed_tz`, run warning, tz in manifest) | `unknown` (`timestamp_iso=null`) | `reject` (line -> parse failure).

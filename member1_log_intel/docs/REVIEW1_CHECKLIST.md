@@ -6,7 +6,7 @@
 | Ingestion, parsing, normalization, event extraction on a dataset | `log-intel run --config configs/hdfs.yaml` (or `bgl.yaml`) |
 | Embeddings + semantic clustering, reproducible config | YAML + seed, `embedding_meta.json`, `clusters.json`; rerun-determinism test |
 | Machine-readable artifacts | `events.jsonl`, `cluster_assignments.jsonl`, `clusters.json`, `templates.json`, `manifest.json` (+ `log-intel verify`) |
-| Tests: parse failures, missing fields, timestamps, event IDs | `tests/` (112 tests) incl. `test_review_fixes.py` |
+| Tests: parse failures, missing fields, timestamps, event IDs | `tests/` (157 tests) incl. `test_review_fixes.py` |
 | Small evaluation of semantic grouping with ground truth | `evaluation.json` - **split-first held-out** protocol (train/validation/test) |
 
 ## How the evaluation is computed (after code review)

@@ -272,6 +272,19 @@ def _build_event(rec: dict, cfg: ParseConfig, source_file: str, stats: Counter) 
     return ev.validate()
 
 
+def _redact_line(redactor: Redactor, stream, line: str, fmt: str):
+    """JSON lines are redacted on the decoded structure (no escape blind spots) and re-serialised;
+    everything else (and unparseable JSON, conservatively) goes through the stateful text stream."""
+    if fmt == "jsonl" and not stream.in_pem and line.lstrip()[:1] in ("{", "["):
+        try:
+            obj = json.loads(line)
+        except (json.JSONDecodeError, RecursionError):
+            return stream.redact(line.replace('\\"', '"'))
+        new, counts = redactor.redact_json(obj)
+        return json.dumps(new, ensure_ascii=False, sort_keys=True, separators=(",", ":")), counts
+    return stream.redact(line)
+
+
 def _peek_sample(lines: Iterator[str], sample: int = 50) -> Tuple[List[str], Iterator[str]]:
     """Read just enough lines to cover `sample` non-blank ones; return (buffer, full iterator)."""
     buf: List[str] = []
@@ -291,7 +304,11 @@ def parse_lines(lines: Iterable[str], source_file: str, cfg: ParseConfig) -> Par
     fmt = cfg.fmt
     if fmt == "auto":
         buf, it = _peek_sample(it)
-        sample_red = [cfg.redactor.redact(x.rstrip("\r\n"))[0] if cfg.redactor else x for x in buf]
+        if cfg.redactor:
+            st = cfg.redactor.new_stream()
+            sample_red = [st.redact(x.rstrip("\r\n"))[0] for x in buf]
+        else:
+            sample_red = buf
         fmt = detect_format(sample_red)
     if fmt not in _LINE_PARSERS:
         raise ValueError(f"unknown format {fmt!r}; choose from {FORMATS + ('auto',)}")
@@ -301,6 +318,7 @@ def parse_lines(lines: Iterable[str], source_file: str, cfg: ParseConfig) -> Par
     res = ParseResult()
     counts: Counter = Counter()
     pending: Optional[dict] = None
+    rstream = cfg.redactor.new_stream() if cfg.redactor is not None else None     # per-file state (PEM blocks)
     counts["total_lines"] = 0
 
     def fail(n: int, code: str, reason: str, raw: str) -> None:
@@ -322,8 +340,8 @@ def parse_lines(lines: Iterable[str], source_file: str, cfg: ParseConfig) -> Par
     for n, raw_line in enumerate(lines, 1):
         counts["total_lines"] += 1
         line = raw_line.rstrip("\r\n")
-        if cfg.redactor is not None and line:
-            line, red = cfg.redactor.redact(line)
+        if rstream is not None and (line or rstream.in_pem):
+            line, red = _redact_line(cfg.redactor, rstream, line, fmt)
             if red:
                 counts["redacted_lines"] += 1
                 for k, v in red.items():

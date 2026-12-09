@@ -82,6 +82,7 @@ class RedactionConfig:
     enabled: bool = True
     redact_ips: bool = False
     extra_patterns: List[Dict[str, str]] = field(default_factory=list)   # [{name: ..., regex: ...}]
+    allow_keys: List[str] = field(default_factory=list)   # credential-looking keys that are NOT secret (e.g. token_count)
 
 
 @dataclass
@@ -150,7 +151,7 @@ class PipelineConfig:
                               "set labels.event_id_column or labels.file_column")
         try:
             if self.redaction.enabled:
-                Redactor(self.redaction.redact_ips, self.redaction.extra_patterns)
+                Redactor(self.redaction.redact_ips, self.redaction.extra_patterns, self.redaction.allow_keys)
         except RedactionError as exc:
             raise ConfigError(str(exc))
         return self

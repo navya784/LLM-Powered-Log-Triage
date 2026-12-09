@@ -53,45 +53,59 @@ def _relabel(labels: np.ndarray) -> np.ndarray:
     return out
 
 
-def cluster_embeddings(X: np.ndarray, cfg: ClusterConfig) -> np.ndarray:
-    """Zero-norm embeddings (no usable text signal) cannot be compared by cosine distance; they are
-    set aside: each becomes its own singleton cluster (DBSCAN: noise -1) instead of crashing."""
+def fit_clusters(X: np.ndarray, cfg: ClusterConfig):
+    """Cluster X. Returns (labels, core_idx): core_idx = indices of DBSCAN core samples (else None).
+
+    Zero-norm embeddings (no usable text signal) cannot be compared by cosine distance; they are set
+    aside: each becomes its own singleton cluster (DBSCAN: noise -1) instead of crashing."""
     cfg.validate()
     n = X.shape[0]
     if n == 0:
-        return np.zeros(0, dtype=int)
+        return np.zeros(0, dtype=int), (np.zeros(0, dtype=int) if cfg.method == "dbscan" else None)
     if not np.all(np.isfinite(X)):
         raise ValueError("embeddings contain NaN/Inf")
     usable = np.linalg.norm(X, axis=1) > 1e-12
-    if not usable.all():
-        out = np.full(n, -1, dtype=int)
-        if usable.any():
-            out[usable] = _cluster_usable(X[usable], cfg)
-        nxt = (int(out.max()) + 1) if (out >= 0).any() else 0
-        if cfg.method != "dbscan":
-            for i in np.where(~usable)[0]:
-                out[i] = nxt
-                nxt += 1
-        return _relabel(out)
-    return _cluster_usable(X, cfg)
+    if usable.all():
+        labels, core = _cluster_usable(X, cfg)
+        return _relabel(labels), core
+    out = np.full(n, -1, dtype=int)
+    core = None
+    if usable.any():
+        lab, core_sub = _cluster_usable(X[usable], cfg)
+        out[usable] = lab
+        if core_sub is not None:
+            core = np.where(usable)[0][core_sub]
+    elif cfg.method == "dbscan":
+        core = np.zeros(0, dtype=int)
+    nxt = (int(out.max()) + 1) if (out >= 0).any() else 0
+    if cfg.method != "dbscan":
+        for i in np.where(~usable)[0]:
+            out[i] = nxt
+            nxt += 1
+    return _relabel(out), core
 
 
-def _cluster_usable(X: np.ndarray, cfg: ClusterConfig) -> np.ndarray:
+def cluster_embeddings(X: np.ndarray, cfg: ClusterConfig) -> np.ndarray:
+    return fit_clusters(X, cfg)[0]
+
+
+def _cluster_usable(X: np.ndarray, cfg: ClusterConfig):
     n = X.shape[0]
     if n == 1 and cfg.method != "dbscan":
-        return np.zeros(1, dtype=int)
+        return np.zeros(1, dtype=int), None
     if cfg.method == "agglomerative":
         from sklearn.cluster import AgglomerativeClustering
         kw = ({"n_clusters": min(cfg.n_clusters, n)} if cfg.n_clusters
               else {"n_clusters": None, "distance_threshold": cfg.distance_threshold})
         labels = AgglomerativeClustering(metric="cosine", linkage=cfg.linkage, **kw).fit_predict(X)
-    elif cfg.method == "kmeans":
+        return np.asarray(labels, dtype=int), None
+    if cfg.method == "kmeans":
         from sklearn.cluster import KMeans
         labels = KMeans(n_clusters=min(cfg.n_clusters, n), n_init=10, random_state=cfg.seed).fit_predict(X)
-    else:
-        from sklearn.cluster import DBSCAN
-        labels = DBSCAN(eps=cfg.eps, min_samples=cfg.min_samples, metric="cosine").fit_predict(X)
-    return _relabel(np.asarray(labels, dtype=int))
+        return np.asarray(labels, dtype=int), None
+    from sklearn.cluster import DBSCAN
+    db = DBSCAN(eps=cfg.eps, min_samples=cfg.min_samples, metric="cosine").fit(X)
+    return np.asarray(db.labels_, dtype=int), np.asarray(db.core_sample_indices_, dtype=int)
 
 
 def summarize_clusters(template_rows: Sequence[Dict], labels: np.ndarray, X: np.ndarray) -> List[Dict]:

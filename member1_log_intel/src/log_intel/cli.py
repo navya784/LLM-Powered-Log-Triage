@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 
 from .config import ConfigError, config_from_dict, load_config
@@ -81,6 +82,59 @@ def _cmd_validate(a: argparse.Namespace) -> int:
     return 0 if bad == 0 else 1
 
 
+def _fmt(v, nd=3):
+    return "n/a" if v is None else (f"{v:.{nd}f}" if isinstance(v, float) else str(v))
+
+
+def render_report(run_dir: str) -> str:
+    """Markdown summary of a run, for the review / PR description. Reads artifacts only."""
+    def load(name):
+        with open(os.path.join(run_dir, name), encoding="utf-8") as fh:
+            return json.load(fh)
+    man = load("manifest.json")
+    pr = load("parse_report.json")
+    L = [f"# Run report - {man['config']['input']['dataset']} (run_id {man['run_id']})", "",
+         f"- status: **{man['status']}**  |  commit: `{man.get('commit_sha') or 'unknown'}`  |  seed: {man['config']['seed']}",
+         f"- inputs: " + "; ".join(f"{i['source_file']} (sha256 {i['sha256'][:12]}..., {i['bytes']} bytes)" for i in man["inputs"]),
+         f"- events: {pr['counts']['events']}  |  parse failures: {pr['counts']['parse_failures']} ({pr['failure_rate']:.2%})  |  templates: {pr['counts']['templates']}",
+         f"- timestamp statuses: {pr['timestamp_status_counts']}",
+         f"- redaction: enabled={pr['redaction']['enabled']}, counts={pr['redaction']['counts']}, "
+         f"check passed={man.get('redaction_check', {}).get('passed')}",
+         f"- stage timings (s): {man.get('timings_seconds')}  |  peak memory: {man.get('peak_memory')}", ""]
+    if os.path.isfile(os.path.join(run_dir, "evaluation.json")):
+        ev = load("evaluation.json")
+        L += [f"## Evaluation - protocol `{ev['protocol']}`, status **{ev['status']}**, label join `{ev.get('label_join')}`",
+              f"- labels file: {ev.get('labels_file')} (labels are what the dataset supplies - NOT root-cause labels unless stated)"]
+        if ev["protocol"] == "split_first_heldout":
+            L += [f"- split: {ev['split']}", f"- embedding: {ev['embedding']}", f"- clustering: {ev['clustering']}",
+                  f"- tuning: {ev['tuning_status']} " + (f"-> distance_threshold {ev['tuning']['selected_distance_threshold']}" if 'tuning' in ev else ""), "",
+                  "| split | events | labelled | classes | groups | ARI | NMI | homog. | compl. | false-merge | false-split | seen-template frac |",
+                  "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+            for k in ("train_in_sample", "validation", "test"):
+                d = ev[k]
+                m = d.get("semantic_clusters") or {}
+                L.append(f"| {k}{' (in-sample)' if d.get('in_sample') else ''} | {d['n_events']} | {d['n_events_labeled']} | "
+                         f"{_fmt(d.get('n_true_classes'))} | {_fmt(d.get('n_predicted_groups'))} | {_fmt(m.get('adjusted_rand'))} | "
+                         f"{_fmt(m.get('nmi'))} | {_fmt(m.get('homogeneity'))} | {_fmt(m.get('completeness'))} | "
+                         f"{_fmt(m.get('false_merge_rate'))} | {_fmt(m.get('false_split_rate'))} | {_fmt(d.get('seen_template_event_fraction'))} |")
+            L += ["", f"Valid for test reporting: {ev['artifact_guide']['valid_for_test_reporting']}",
+                  f"NOT valid for test reporting: {ev['artifact_guide']['NOT_valid_for_test_reporting']}"]
+        else:
+            L += [f"- WARNING: {ev.get('warning')}"]
+    L += ["", "## Warnings"] + [f"- {w}" for w in man["warnings"]]
+    L += ["", "_Grouping scores measure agreement with supplied labels only; they are not evidence of root-cause ability._"]
+    return "\n".join(L)
+
+
+def _cmd_report(a: argparse.Namespace) -> int:
+    try:
+        print(render_report(a.run_dir))
+    except (OSError, KeyError, json.JSONDecodeError) as exc:
+        print(f"error: cannot build report from {a.run_dir}: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def _cmd_verify(a: argparse.Namespace) -> int:
     from .manifest import verify_manifest
     res = verify_manifest(a.manifest)
@@ -106,6 +160,8 @@ def main(argv=None) -> int:
     v.add_argument("events"); v.set_defaults(fn=_cmd_validate)
     m = sub.add_parser("verify", help="verify manifest artifact hashes")
     m.add_argument("manifest"); m.set_defaults(fn=_cmd_verify)
+    rp = sub.add_parser("report", help="print a Markdown summary of a finished run (for reviews / PRs)")
+    rp.add_argument("run_dir"); rp.set_defaults(fn=_cmd_report)
     a = p.parse_args(argv)
     return a.fn(a)
 

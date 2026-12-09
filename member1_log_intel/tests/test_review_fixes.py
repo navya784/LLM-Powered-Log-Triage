@@ -160,8 +160,9 @@ class TestB02HeldOut(Base):
         split = {"mode": "chronological", "key": None, "seed": 1, "counts": {},
                  "assignments": {e.event_id: ("train" if i < 10 else "test") for i, e in enumerate(evs)}}
         labels = {e.event_id: ("db" if i < 10 else "alien") for i, e in enumerate(evs)}
-        rep = evaluate_split_first(evs, labels, split, "tfidf_svd", {}, "tfidf_svd", {},
-                                   ClusterConfig(distance_threshold=0.6), 1)
+        rep, rows = evaluate_split_first(evs, labels, split, "tfidf_svd", {}, "tfidf_svd", {},
+                                         ClusterConfig(distance_threshold=0.6), 1)
+        self.assertEqual({r["assignment"] for r in rows if r["split"] == "test"}, {"novel"})
         self.assertEqual(rep["test"]["novel_template_event_fraction"], 1.0)
         self.assertEqual(rep["test"]["seen_template_event_fraction"], 0.0)
         self.assertEqual(rep["validation"]["status"], "empty_split")
