@@ -1,0 +1,40 @@
+# Annotated default configuration. Override on the CLI or copy per dataset.
+output_dir: runs/default
+seed: 42
+input:
+  paths: []                # list of log files
+  format: auto             # auto | hdfs | bgl | iso | syslog | jsonl
+  dataset: my_dataset
+  encoding: utf-8
+parsing:
+  naive_timestamp_policy: assume_tz   # assume_tz | unknown | reject
+  default_timezone: UTC               # used ONLY when policy=assume_tz (flagged as assumed_tz)
+  year_hint: null                     # needed for syslog (no year in line)
+  multiline: true
+  max_failure_rate: 0.2
+dedupe:
+  policy: keep_flagged                # keep_flagged | drop | off
+embedding:
+  type: tfidf_svd                     # tfidf_svd | sentence_transformer
+  params: {n_components: 32}
+  fallback: tfidf_svd                 # null => fail instead of falling back
+clustering:
+  method: agglomerative               # agglomerative | dbscan | kmeans
+  distance_threshold: 0.6
+  linkage: average
+labels:
+  path: null
+  # label_column: EventId
+  # line_column: LineId
+  # file_column: null        # REQUIRED (or event_id_column) when more than one input file
+  # event_id_column: null
+splits:
+  enabled: false          # needed for held-out metrics; without it evaluation is labelled IN-SAMPLE
+  # mode: group | chronological ; key: block_id | trace_id | time_window | line_block
+  # ratios: [0.7, 0.15, 0.15] ; window_seconds: 300 ; line_block: 1000
+redaction:
+  enabled: true            # applied to every line BEFORE parsing; keep true unless the data is known-safe
+  redact_ips: false
+  extra_patterns: []       # e.g. [{name: ticket, regex: "TCK-\\d+"}]
+evaluation:
+  tune_thresholds: []      # e.g. [0.3, 0.5, 0.7]: picks the threshold on VALIDATION (needs splits.enabled)

@@ -1,0 +1,40 @@
+# Copy to <repo root>/.github/workflows/member1-tests.yml (a workflow must live at the repo root).
+# Runs the Member 1 test-suite on Linux and Windows and uploads a synthetic-run report as an artifact.
+name: member1-tests
+on:
+  pull_request:
+    paths: ["member1_log_intel/**"]
+  push:
+    branches: [main]
+    paths: ["member1_log_intel/**"]
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.10", "3.12"]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: member1_log_intel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install --upgrade pip
+      - run: pip install -e ".[dev]"
+      - run: pytest -q
+      - name: Synthetic end-to-end smoke run
+        run: |
+          log-intel make-sample --out data/synthetic
+          log-intel run --config configs/synthetic.yaml --out runs/ci
+          log-intel validate runs/ci/events.jsonl
+          log-intel verify runs/ci/manifest.json
+          log-intel report runs/ci > runs/ci/REPORT.md
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12'
+        with:
+          name: member1-synthetic-report
+          path: member1_log_intel/runs/ci/REPORT.md

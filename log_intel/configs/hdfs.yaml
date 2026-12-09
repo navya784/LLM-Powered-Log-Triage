@@ -1,0 +1,13 @@
+# loghub HDFS_2k (download yourself; check license/citation on the loghub page)
+output_dir: runs/hdfs_2k
+seed: 42
+input: {paths: [data/HDFS_2k.log], format: hdfs, dataset: HDFS_2k}
+parsing: {naive_timestamp_policy: assume_tz, default_timezone: UTC}
+embedding: {type: tfidf_svd, params: {n_components: 32}}
+clustering: {method: agglomerative, distance_threshold: 0.6}
+labels:                       # ground truth = loghub template id (semantic-group proxy)
+  path: data/HDFS_2k.log_structured.csv
+  label_column: EventId
+  line_column: LineId
+splits: {enabled: true, mode: group, key: block_id, ratios: [0.7, 0.15, 0.15]}
+evaluation: {tune_thresholds: [0.3, 0.4, 0.5, 0.6, 0.7, 0.8]}   # chosen on VALIDATION, reported on TEST

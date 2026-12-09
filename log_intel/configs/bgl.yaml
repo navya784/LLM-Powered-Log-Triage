@@ -1,0 +1,10 @@
+# loghub BGL_2k
+output_dir: runs/bgl_2k
+seed: 42
+input: {paths: [data/BGL_2k.log], format: bgl, dataset: BGL_2k}
+parsing: {naive_timestamp_policy: assume_tz, default_timezone: UTC}
+embedding: {type: tfidf_svd, params: {n_components: 32}}
+clustering: {method: agglomerative, distance_threshold: 0.6}
+labels: {path: data/BGL_2k.log_structured.csv, label_column: EventId, line_column: LineId}
+splits: {enabled: true, mode: group, key: time_window, window_seconds: 300}
+evaluation: {tune_thresholds: [0.3, 0.4, 0.5, 0.6, 0.7, 0.8]}
